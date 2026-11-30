@@ -143,9 +143,10 @@ function marcarGastoPagado(g,m,opts){
   // tilda ese recordatorio y, si era recurrente, genera de una vez el siguiente periodo.
   if(g.agendaId && typeof agSincronizarDesdeGasto==='function') agSincronizarDesdeGasto(g,m,true);
 }
-function desmarcarGastoPagado(g,m){
+function desmarcarGastoPagado(g,m,opts){
+  opts=opts||{};
   const teniaResto=!!g.tcRestoInfo;
-  if(g.tcRestoInfo) deshacerRestoTC(g,m);
+  if(g.tcRestoInfo) deshacerRestoTC(g,m,opts.forzarResto);
   if(g.tcResto) restoTCAlDesmarcar(g,m);
   setGastoEstado(g,null);
   if(g.creditoId && creditos[g.creditoId]){
@@ -382,18 +383,45 @@ function buscarRestoTC(g,m){
   }
   const pend=(m||getM()).tcRestosPendientes||[];
   const r2=pend.find(function(x){return x.id===info.gastoId;});
-  return r2?{lista:pend,gasto:r2}:null;
+  if(r2) return {lista:pend,gasto:r2};
+  // Respaldo: si mesKey quedó desactualizado (p. ej. datos importados), se busca en todos los
+  // meses por el id del resto o por el Abono TC que lo generó.
+  const ks=Object.keys(db);
+  for(let i=0;i<ks.length;i++){
+    const l=db[ks[i]].q1_gastos||[];
+    const r3=l.find(function(x){return x.id===info.gastoId||(x.tcResto&&x.tcResto.abonoId===g.id);});
+    if(r3){ info.mesKey=Number(ks[i]); info.gastoId=r3.id; return {lista:l,gasto:r3}; }
+  }
+  return null;
+}
+// Desmarcar un Abono TC (o su grupo) cuyo resto ya se pagó en la Q1 siguiente: se pide
+// confirmación y, si se acepta, el resto también se desmarca (quitando su abono de la tarjeta) y
+// se borra junto con su movimiento de referencia.
+function confirmarDesmarcarConResto(gastos,m){
+  const conResto=gastos.filter(restoTCYaPagado);
+  const total=conResto.reduce(function(a,g){return a+(g.tcRestoInfo.monto||0);},0);
+  const r=buscarRestoTC(conResto[0],m);
+  const mesResto=(r&&conResto[0].tcRestoInfo.mesKey!=null&&db[conResto[0].tcRestoInfo.mesKey])?db[conResto[0].tcRestoInfo.mesKey].nombre:'el mes siguiente';
+  showConfirm('El resto de '+cop(total)+' ya se pagó en la Q1 de '+mesResto+'. Si desmarcas, ese pago también se desmarca y se elimina.',function(){
+    gastos.forEach(function(s){ if(s.pagado_flag) desmarcarGastoPagado(s,m,{forzarResto:true}); });
+    save();render();
+  },{title:'Desmarcar pago',confirmLabel:'Desmarcar'});
 }
 function restoTCYaPagado(g){
   if(!g||!g.tcRestoInfo) return false;
   const r=buscarRestoTC(g,getM());
   return !!(r&&r.gasto.pagado_flag);
 }
-function deshacerRestoTC(g,m){
+// forzar: el resto ya pagado también se desmarca (quitando su abono) y se borra — se usa cuando
+// el usuario confirma desmarcar el Abono TC o su grupo sabiendo que el resto ya se pagó.
+function deshacerRestoTC(g,m,forzar){
   const info=g.tcRestoInfo;
   const r=buscarRestoTC(g,m);
-  // Si el resto ya se pagó (p. ej. al desmarcar todo el grupo de un tirón), no se toca nada.
-  if(r&&r.gasto.pagado_flag) return;
+  if(r&&r.gasto.pagado_flag){
+    if(!forzar) return;
+    restoTCAlDesmarcar(r.gasto,info.mesKey!=null?db[info.mesKey]:null);
+    setGastoEstado(r.gasto,null);
+  }
   if(r){ const i=r.lista.indexOf(r.gasto); if(i>=0) r.lista.splice(i,1); }
   if(info.mesKey!=null&&db[info.mesKey]) quitarRefRestoTC(db[info.mesKey],info.gastoId);
   // Compatibilidad con la primera versión, que registraba un movimiento de "traslado".
@@ -423,7 +451,7 @@ function toggleP(e,id,which){
   }
   if(g.pagado_flag){
     if(restoTCYaPagado(g)){
-      showAlert('El resto de este abono ('+cop(g.tcRestoInfo.monto)+') ya se pagó en la quincena siguiente. Desmárcalo allá primero.',{title:'No se puede desmarcar'});
+      confirmarDesmarcarConResto([g],m);
       return;
     }
     desmarcarGastoPagado(g,m);
@@ -472,6 +500,7 @@ function toggleGrupoPagado(e,gid,which){
   if(!subs.length) return;
   const allPaid=subs.every(function(s){return s.pagado_flag;});
   if(allPaid){
+    if(subs.some(restoTCYaPagado)){ confirmarDesmarcarConResto(subs,m); return; }
     subs.forEach(function(s){ desmarcarGastoPagado(s,m); });
     save();render();
     return;

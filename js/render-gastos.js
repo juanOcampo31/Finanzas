@@ -242,8 +242,12 @@ function renderGastos(gastos,which) {
       // Grupo totalmente pagado: mismo aspecto que un gasto suelto pagado (nombre y valor en
       // gris, "Pagado" debajo del nombre) en vez de quedar en blanco con solo el check verde.
       var grpPagado=allPaid&&!trasGrupo;
+      // Pago parcial del grupo: "Pag: $X - Pen. $Y". En un grupo de tarjeta el valor base ya baja
+      // con cada abono (es el saldo), así que lo pendiente son los subgastos sin pagar.
+      var pendGrupo=Math.max(0,g.tcLinked?subsPendientes:pendiente);
       var pendienteHtml=(subsPagados>0&&!grpPagado)
-        ?'<div style="font-size:10px;color:var(--grn);margin-top:1px">Pag: '+cop(subsPagados)+'</div>'
+        ?'<div style="font-size:10px;margin-top:1px;white-space:nowrap"><span style="color:var(--grn)">Pag: '+cop(subsPagados)+'</span>'
+          +(pendGrupo>0?' <span style="color:var(--mut)">-</span> <span style="color:var(--amb)">Pen. '+cop(pendGrupo)+'</span>':'')+'</div>'
         :'';
       return '<div class="g-group g-drag-item'+(trasGrupo?' grow-nopag':'')+'" data-gid="'+g.id+'" onpointerdown="startDragGasto(event,\''+g.id+'\',\''+which+'\')">'
         +'<div class="g-group-head" onclick="toggleGG(\''+g.id+'\',\'gg-'+gi+'\',\'gc-'+gi+'\')">'

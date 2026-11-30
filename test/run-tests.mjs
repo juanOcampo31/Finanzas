@@ -527,6 +527,31 @@ test('abono TC parcial: el resto pasa a la Q1 siguiente sin contarse dos veces; 
   assert.equal(dic.q1_gastos.length, 0);
   assert.equal(ref(), undefined);
 });
+test('desmarcar el grupo de la tarjeta con el resto ya pagado: el resto se desmarca y se borra', () => {
+  const ctx = loadApp(); const I = ctx.__internals;
+  const grp = {id:'G',nombre:'Visa',presupuesto:0,metodo:'Débito',esGrupo:true,tcLinked:true,tcCardId:'tc1',pagado_flag:false,sinpagar:false,estado:null,parentId:null};
+  I.db = {0:{nombre:'Noviembre',año:2026,q1_gastos:[],q2_gastos:[grp],nomina:{},
+    tarjetas:{tc1:{id:'tc1',nombre:'Visa',movimientos:[{id:'c1',tipo:'Compra',valor:1000000,descripcion:'Compras'}],info:{fechaPago:'2026-12-15'}}}}};
+  const m = I.db[0];
+  ctx.syncTCGrupo(m);
+  const ab = m.q2_gastos.find(x => x.nombre === 'Abono TC');
+  ctx.pasarRestoAbonoTC(ab, m, 600000, 400000);
+  const d = ctx.buildDraftMonth();
+  ctx.window._draftMonth = d.nm; ctx.window._draftKey = d.nk;
+  ctx.confirmCreateMonth();
+  const dic = I.db[1];
+  ctx.marcarGastoPagado(dic.q1_gastos[0], dic);
+  assert.equal(ctx.calcTCSaldo(m, 'tc1'), 0);
+  // Sin forzar no se toca el resto pagado; forzando (lo que hace la confirmación) se deshace todo
+  ctx.desmarcarGastoPagado(ab, m, {forzarResto:true});
+  assert.equal(ab.pagado_flag, false);
+  assert.equal(ab.tcRestoInfo, undefined);
+  assert.equal(ab.presupuesto, 1000000);
+  assert.equal(ctx.calcTCSaldo(m, 'tc1'), 1000000);
+  assert.equal(m.tarjetas.tc1.movimientos.length, 1);
+  assert.equal(dic.q1_gastos.length, 0);
+  assert.equal(dic.tarjetas.tc1.movimientos.filter(x => x.tipo === 'SaldoAnterior').length, 0);
+});
 
 // ── Cuotas de crédito: días de inicio de mes que pasan a la Q2 anterior (configurable) ──
 test('calcQuincenaCuota: regla de días antes configurable (10 por defecto, 0 = su quincena)', () => {
