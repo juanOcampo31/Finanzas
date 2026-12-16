@@ -259,7 +259,7 @@ function datosReporteTC(m,tcId){
 function tablaReporteTCHtml(d,pdf){
   const c=pdf?{txt:'#1a1a1a',mut:'#666',brd:'#ddd',grn:'#1f8a4c',head:'#f2f4f7'}
              :{txt:'var(--txt)',mut:'var(--mut)',brd:'var(--brd)',grn:'var(--grn)',head:'var(--surf2)'};
-  const td='padding:6px 8px;border-top:1px solid '+c.brd+';';
+  const td='padding:3px 6px;line-height:1.25;border-top:1px solid '+c.brd+';';
   const num='text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;';
   const filas=d.movs.map(function(x){
     const ab=x.tipo==='Abono', v=cop(Math.abs(x.valor||0));
@@ -270,9 +270,9 @@ function tablaReporteTCHtml(d,pdf){
       +'<td style="'+td+num+'color:'+c.grn+';font-weight:600">'+(ab?v:'')+'</td>'
       +'</tr>';
   }).join('');
-  const th='padding:7px 8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:'+c.mut+';background:'+c.head+';';
-  const tf='padding:8px;border-top:2px solid '+c.brd+';font-weight:800;';
-  return '<table style="width:100%;border-collapse:collapse;font-size:12.5px">'
+  const th='padding:4px 6px;font-size:10px;text-transform:uppercase;letter-spacing:.03em;color:'+c.mut+';background:'+c.head+';';
+  const tf='padding:5px 6px;border-top:2px solid '+c.brd+';font-weight:800;';
+  return '<table style="width:100%;border-collapse:collapse;font-size:12px">'
     +'<thead><tr><th style="'+th+'text-align:left">Fecha</th><th style="'+th+'text-align:left">Descripción</th><th style="'+th+'text-align:right">Compras</th><th style="'+th+'text-align:right">Abonos</th></tr></thead>'
     +'<tbody>'+filas+'</tbody>'
     +'<tfoot><tr><td colspan="2" style="'+tf+'color:'+c.txt+'">Total</td>'

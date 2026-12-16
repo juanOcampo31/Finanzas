@@ -21,7 +21,7 @@ function openTCModal(tc){
 
   const heroHtml=stdFormHeroCardHtml(
     tipoHtml
-    +stdFormNombreValorHtml('tc-d',t.descripcion,'Gasolina, UNE...','tc-v',Math.abs(t.valor||0),'COP · valor del movimiento','var(--acc)',null,'Descripción')
+    +stdFormNombreValorHtml('tc-d',t.descripcion,'Gasolina, UNE...','tc-v',Math.abs(t.valor||0),'COP · valor del movimiento','var(--acc)',isE?null:'tcDistResumen()','Descripción')
   );
 
   // Fecha y Saldo resultante comparten una sola tarjeta (en vez de dos bloques separados) para
@@ -37,12 +37,119 @@ function openTCModal(tc){
 
   const footerHtml=stdFormFooterHtml("saveTC('"+eid+"')",'Guardar');
 
-  openModal(headerHtml+heroHtml+detallesCardHtml+footerHtml);
+  // Abono nuevo: se puede repartir entre las compras pendientes (ver tcDistRender).
+  window._tcDist=isE?null:{sel:{}};
+  openModal(headerHtml+heroHtml+detallesCardHtml+(isE?'':'<div id="tc-dist"></div>')+footerHtml);
+  if(!isE) tcDistRender();
 }
 function setTC(tipo){
   tcTipo=tipo;
   document.getElementById('oc').className='topt'+(tipo==='Compra'?' sc':'');
   document.getElementById('oa').className='topt'+(tipo==='Abono'?' sa':'');
+  tcDistRender();
+}
+
+// ── Abono repartido entre varias compras ─────────────────────────────────────────────────────
+// Al registrar un Abono nuevo se eligen las compras a las que se aplica y cuánto a cada una. Se
+// guarda como un abono ligado (movimientoId) por compra — los mismos que crea "Abonar" en una
+// compra, así cada una muestra su abonado/pendiente como siempre — más un abono general con lo
+// que sobre. Todos comparten grupoAbonoId. El saldo de la tarjeta no cambia de cálculo.
+function tcComprasPendientes(t){
+  const movs=t.movimientos||[];
+  return movs.map(function(x,i){return {x:x,i:i};})
+    .filter(function(o){return o.x.tipo==='Compra';})
+    .map(function(o){
+      const abonado=movs.filter(function(y){return y.tipo==='Abono'&&y.movimientoId===o.x.id;})
+        .reduce(function(a,y){return a+Math.abs(y.valor||0);},0);
+      return {mv:o.x,i:o.i,pendiente:Math.round((Math.abs(o.x.valor||0)-abonado)*100)/100};
+    })
+    .filter(function(c){return c.pendiente>0;})
+    .sort(function(a,b){ // más antiguas primero
+      const fa=a.mv.fecha||'', fb=b.mv.fecha||'';
+      return fa<fb?-1:fa>fb?1:a.i-b.i;
+    });
+}
+function tcDistAsignado(){
+  const sel=(window._tcDist&&window._tcDist.sel)||{};
+  return Object.keys(sel).reduce(function(a,k){return a+(sel[k]||0);},0);
+}
+function tcDistRender(){
+  const box=document.getElementById('tc-dist');
+  if(!box||!window._tcDist) return;
+  const pend=tcComprasPendientes(getTC(getM()));
+  if(tcTipo!=='Abono'||!pend.length){ box.innerHTML=''; return; }
+  const sel=window._tcDist.sel;
+  const filas=pend.map(function(c){
+    const id=c.mv.id, act=sel[id]!=null;
+    return '<div style="display:flex;align-items:center;gap:10px;padding:7px 12px;border-top:1px solid var(--brd)">'
+      +'<div onclick="tcDistToggle(\''+id+'\')" style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer">'
+      +'<div class="gchk'+(act?' paid':'')+'" style="flex-shrink:0">'+(act?icon('check',11):'')+'</div>'
+      +'<div style="min-width:0"><div style="font-size:13px;font-weight:700;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(c.mv.descripcion||'Compra')+'</div>'
+      +'<div style="font-size:10.5px;color:var(--mut)">'+(c.mv.fecha?fmtD(c.mv.fecha)+' · ':'')+'pend. '+cop(c.pendiente)+'</div></div>'
+      +'</div>'
+      +(act?'<input id="tcd-'+id+'" type="text" inputmode="numeric" value="'+moneyInputFmt(sel[id])+'" oninput="maskMoneyInput(this);tcDistMonto(\''+id+'\')" style="width:96px;flex-shrink:0;text-align:right;padding:6px 8px;background:var(--bg);border:1px solid var(--brd2);border-radius:9px;color:var(--txt);font-family:inherit;font-size:13px;font-weight:700">':'')
+      +'</div>';
+  }).join('');
+  box.innerHTML='<div style="margin:0 0 10px;background:var(--surf);border:1px solid var(--brd);border-radius:16px;overflow:hidden">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px 7px">'
+    +'<span style="font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase">Aplicar a compras (opcional)</span>'
+    +'<button type="button" class="btn-sutil" onclick="tcDistAuto()">Repartir automático</button></div>'
+    +'<div style="max-height:240px;overflow-y:auto">'+filas+'</div>'
+    +'<div id="tc-dist-res" style="padding:8px 12px;border-top:1px solid var(--brd);font-size:12px"></div>'
+    +'</div>';
+  tcDistResumen();
+}
+function tcDistResumen(){
+  const el=document.getElementById('tc-dist-res'); if(!el) return;
+  const val=moneyVal('tc-v'), asig=tcDistAsignado();
+  if(!asig){ el.innerHTML='<span style="color:var(--mut)">Sin compras elegidas: queda como abono general.</span>'; return; }
+  const resto=Math.round((val-asig)*100)/100;
+  el.innerHTML=resto<0
+    ?'<span style="color:var(--red);font-weight:700">Asignaste '+cop(-resto)+' más que el abono</span>'
+    :'<span style="color:var(--mut)">Asignado <b style="color:var(--txt)">'+cop(asig)+'</b> · Abono general <b style="color:'+(resto>0?'var(--amb)':'var(--txt)')+'">'+cop(resto)+'</b></span>';
+}
+// Al marcar una compra se le asigna lo que falte por repartir, sin pasar su pendiente.
+function tcDistToggle(id){
+  const sel=window._tcDist.sel;
+  if(sel[id]!=null){ delete sel[id]; tcDistRender(); return; }
+  const c=tcComprasPendientes(getTC(getM())).find(function(x){return x.mv.id===id;});
+  if(!c) return;
+  const restante=moneyVal('tc-v')-tcDistAsignado();
+  sel[id]=restante>0?Math.min(c.pendiente,restante):c.pendiente;
+  tcDistRender();
+}
+function tcDistMonto(id){
+  window._tcDist.sel[id]=moneyVal('tcd-'+id);
+  tcDistResumen();
+}
+// Crea los abonos ligados (uno por compra con valor > 0) y el abono general con el sobrante.
+function guardarAbonoRepartido(t,desc,valor,fecha,saldo,sel){
+  const grupoAbonoId=uid();
+  let asignado=0, compras=0;
+  Object.keys(sel).forEach(function(compraId){
+    const monto=sel[compraId]||0;
+    if(!(monto>0)||!t.movimientos.some(function(x){return x.id===compraId;})) return;
+    t.movimientos.push({id:uid(),descripcion:desc,tipo:'Abono',valor:-Math.abs(monto),fecha:fecha,saldo:null,movimientoId:compraId,grupoAbonoId:grupoAbonoId});
+    asignado+=monto; compras++;
+  });
+  const general=Math.round((valor-asignado)*100)/100;
+  if(general>=1) t.movimientos.push({id:uid(),descripcion:desc,tipo:'Abono',valor:-general,fecha:fecha,saldo:null,grupoAbonoId:grupoAbonoId});
+  // El saldo resultante (opcional) queda en el último movimiento del abono.
+  if(saldo!=null) t.movimientos[t.movimientos.length-1].saldo=saldo;
+  return {compras:compras,general:general>=1?general:0};
+}
+// Reparte el valor del abono empezando por las compras más antiguas hasta que se acabe.
+function tcDistAuto(){
+  let restante=moneyVal('tc-v');
+  if(!(restante>0)){ toast('Primero escribe el valor del abono'); return; }
+  const sel={};
+  tcComprasPendientes(getTC(getM())).forEach(function(c){
+    if(restante<=0) return;
+    const v=Math.min(c.pendiente,restante);
+    sel[c.mv.id]=v; restante=Math.round((restante-v)*100)/100;
+  });
+  window._tcDist.sel=sel;
+  tcDistRender();
 }
 function calcFechaSugerida(fechaPagoStr){
   // La fecha de pago se guarda con un día fijo (ej. día 15).
@@ -262,6 +369,17 @@ function saveTC(id){
   const saldo=document.getElementById('tc-s').value!==''?moneyVal('tc-s'):null;
   if(!desc){showAlert('Escribe una descripción');return;}
   const valor=tcTipo==='Abono'?-Math.abs(val):Math.abs(val);
+  const asignado=(!id&&tcTipo==='Abono')?tcDistAsignado():0;
+  if(asignado>0){
+    if(!(val>0)){showAlert('Escribe el valor del abono');return;}
+    if(asignado>val+0.5){showAlert('Lo asignado a las compras ('+cop(asignado)+') supera el abono ('+cop(Math.abs(val))+').');return;}
+    const r=guardarAbonoRepartido(t,desc,Math.abs(val),fecha,saldo,window._tcDist.sel);
+    window._tcDist=null;
+    syncTCGrupo(m);
+    save();closeModal();render();
+    toast('Abono aplicado a '+r.compras+' compra'+(r.compras===1?'':'s')+(r.general>0?' · '+cop(r.general)+' como abono general':''),4500);
+    return;
+  }
   if(id){const mv=t.movimientos.find(x=>x.id===id);if(mv){mv.descripcion=desc;mv.tipo=tcTipo;mv.valor=valor;mv.fecha=fecha;mv.saldo=saldo;}}
   else t.movimientos.push({id:uid(),descripcion:desc,tipo:tcTipo,valor,fecha,saldo});
   syncTCGrupo(m);
