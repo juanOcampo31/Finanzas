@@ -612,3 +612,25 @@ test('agenda: un recordatorio de un mes sin crear queda guardado y pasa a ese me
   assert.equal(nov.agendaFutura, undefined);
   assert.equal(dic.agendaFutura, undefined);
 });
+
+
+
+// ── Reporte de la tarjeta ─────────────────────────────────────────────────────
+test('reporte de tarjeta: compras y abonos del mes en orden de fecha, con saldo acumulado', () => {
+  const ctx = loadApp(); const I = ctx.__internals;
+  I.db = {0:{nombre:'Diciembre',año:2026,q1_gastos:[],q2_gastos:[],nomina:{},
+    tarjetas:{tc1:{id:'tc1',nombre:'Visa',info:{},movimientos:[
+      {id:'a',tipo:'Compra',descripcion:'Mercado',valor:300000,fecha:'2026-12-10'},
+      {id:'b',tipo:'Abono',descripcion:'Abono',valor:-100000,fecha:'2026-12-02'},
+      {id:'c',tipo:'SaldoAnterior',descripcion:'Saldo pendiente de Noviembre',valor:50000,fecha:'2026-12-01'},
+      {id:'d',tipo:'Compra',descripcion:'Gasolina',valor:80000,fecha:'2026-12-02'},
+      {id:'e',tipo:'Abono',descripcion:'Abono a Mercado',valor:-50000,fecha:'2026-12-12',movimientoId:'a'}
+    ]}}}};
+  const m = I.db[0];
+  assert.equal(ctx.movimientosReporteTC(m,'tc1').map(x => x.id).join(','), 'b,d,a,e');
+  const txt = ctx.textoReporteTC(m,'tc1');
+  assert.ok(txt.includes('Compras: '+ctx.cop(380000)));
+  assert.ok(txt.includes('Abonos: -'+ctx.cop(150000)));
+  assert.ok(txt.includes('Saldo del mes: '+ctx.cop(230000)));
+  assert.ok(!txt.includes('Saldo pendiente de Noviembre'));
+});

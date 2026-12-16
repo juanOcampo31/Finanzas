@@ -78,8 +78,7 @@ function siguienteCuotaLibreCredito(creditoId, nom, which, excludeIdx){
 function editDed(e,lbl,i){
   if(e) e.stopPropagation();
   const n=getNom(getM()),deds=lbl.includes('Q1')?n.ded_q1:n.ded_q2,d=deds[i];
-  if(d.esIngresos){ toast('Los ingresos se editan desde la pestaña Ingresos'); return; }
-  // El guard `!dedPickerSnapshot` evita perder el tipo (Resta/Suma) ya elegido al volver del
+  if(d.esIngresos){ toast('Los ingresos se editan desde la pestaña Ingresos'); return; }  // El guard `!dedPickerSnapshot` evita perder el tipo (Resta/Suma) ya elegido al volver del
   // picker de Crédito: dedPickerReturnToFn vuelve a llamar a esta misma función, y sin el guard
   // _dedTipo se reiniciaría al valor original del dato cada vez.
   if(!dedPickerSnapshot) _dedTipo=d.tipo||'resta';

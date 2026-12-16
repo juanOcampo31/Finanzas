@@ -456,3 +456,4 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font
 .row-marca{box-shadow:inset 3px 0 0 var(--acc)}
 /* Botón secundario discreto (contorno gris, texto de acento). */
 .btn-sutil{background:none;color:var(--acc);border:1px solid var(--brd2);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0;white-space:nowrap}
+

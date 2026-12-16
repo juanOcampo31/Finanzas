@@ -225,6 +225,7 @@ function renderTC(m) {
   return tcMiniHtml+headerCard+creditosVinculadosHtml
     +'<div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px 8px">'
     +'<span style="font-size:15px;font-weight:700;color:var(--txt)">Movimientos</span>'
+    +'<button class="btn-sutil" onclick="abrirReporteTC()" style="display:inline-flex;align-items:center;gap:5px">'+icon('clipboard',12)+'Reporte</button>'
     +'</div>'
     +'<div class="card">'
     +grupoRows
@@ -232,6 +233,112 @@ function renderTC(m) {
     +'</div>';
 }
 
+// ── Reporte del mes ─────────────────────────────────────────────────────────────────────────
+// Todas las compras y abonos de la tarjeta en el mes (incluidos los abonos ligados a una compra,
+// que en la lista normal van plegados), en orden de fecha (del más antiguo al más reciente) y con
+// el saldo acumulado. "Saldo pendiente de <mes>" (SaldoAnterior) no entra: es solo referencia.
+function movimientosReporteTC(m,tcId){
+  const t=getTC(m,tcId);
+  return (t.movimientos||[])
+    .map(function(x,i){return {x:x,i:i};})
+    .filter(function(o){return o.x.tipo==='Compra'||o.x.tipo==='Abono';})
+    .sort(function(a,b){
+      const fa=a.x.fecha||'', fb=b.x.fecha||'';
+      return fa<fb?-1:fa>fb?1:a.i-b.i; // misma fecha: en el orden en que se registraron
+    })
+    .map(function(o){return o.x;});
+}
+function datosReporteTC(m,tcId){
+  const movs=movimientosReporteTC(m,tcId);
+  let compras=0, abonos=0;
+  movs.forEach(function(x){ const v=Math.abs(x.valor||0); if(x.tipo==='Abono') abonos+=v; else compras+=v; });
+  return {t:getTC(m,tcId), movs:movs, compras:compras, abonos:abonos, saldo:compras-abonos};
+}
+// Tabla Fecha | Descripción | Compras | Abonos, con el total de cada columna al pie. `pdf`: misma
+// tabla con colores fijos (fondo blanco) para imprimir / guardar como PDF.
+function tablaReporteTCHtml(d,pdf){
+  const c=pdf?{txt:'#1a1a1a',mut:'#666',brd:'#ddd',grn:'#1f8a4c',head:'#f2f4f7'}
+             :{txt:'var(--txt)',mut:'var(--mut)',brd:'var(--brd)',grn:'var(--grn)',head:'var(--surf2)'};
+  const td='padding:6px 8px;border-top:1px solid '+c.brd+';';
+  const num='text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;';
+  const filas=d.movs.map(function(x){
+    const ab=x.tipo==='Abono', v=cop(Math.abs(x.valor||0));
+    return '<tr>'
+      +'<td style="'+td+'white-space:nowrap;color:'+c.mut+';font-weight:700">'+(x.fecha?fmtD(x.fecha):'—')+'</td>'
+      +'<td style="'+td+'color:'+c.txt+';word-break:break-word">'+esc(x.descripcion||(ab?'Abono':'Compra'))+'</td>'
+      +'<td style="'+td+num+'color:'+c.txt+';font-weight:600">'+(ab?'':v)+'</td>'
+      +'<td style="'+td+num+'color:'+c.grn+';font-weight:600">'+(ab?v:'')+'</td>'
+      +'</tr>';
+  }).join('');
+  const th='padding:7px 8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:'+c.mut+';background:'+c.head+';';
+  const tf='padding:8px;border-top:2px solid '+c.brd+';font-weight:800;';
+  return '<table style="width:100%;border-collapse:collapse;font-size:12.5px">'
+    +'<thead><tr><th style="'+th+'text-align:left">Fecha</th><th style="'+th+'text-align:left">Descripción</th><th style="'+th+'text-align:right">Compras</th><th style="'+th+'text-align:right">Abonos</th></tr></thead>'
+    +'<tbody>'+filas+'</tbody>'
+    +'<tfoot><tr><td colspan="2" style="'+tf+'color:'+c.txt+'">Total</td>'
+    +'<td style="'+tf+num+'color:'+c.txt+'">'+cop(d.compras)+'</td>'
+    +'<td style="'+tf+num+'color:'+c.grn+'">'+cop(d.abonos)+'</td></tr></tfoot>'
+    +'</table>';
+}
+function saldoReporteTCTxt(d){ return (d.saldo<0?'-':'')+cop(Math.abs(d.saldo)); }
+function abrirReporteTC(){
+  const m=getM(), d=datosReporteTC(m,curTC);
+  const n=d.movs.length;
+  openModal(stdFormHeaderHtml('Reporte de la tarjeta')
+    +'<p style="font-size:12.5px;color:var(--mut);margin:0 0 10px;text-align:center">'+esc(d.t.nombre||'Tarjeta')+' · '+esc(m.nombre)+' '+(m.año||'')+' · '+n+' movimiento'+(n===1?'':'s')+'</p>'
+    +(n
+      ?'<div style="margin:0 0 10px;background:var(--surf);border:1px solid var(--brd);border-radius:16px;overflow:hidden">'+tablaReporteTCHtml(d,false)+'</div>'
+       +'<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;padding:9px 14px;background:var(--surf);border:1px solid var(--brd);border-radius:16px;font-size:13.5px">'
+       +'<span style="color:var(--mut);font-weight:700">Saldo del mes <span style="font-weight:500;font-size:11px">(compras − abonos)</span></span>'
+       +'<span style="font-weight:800;color:'+(d.saldo>0?'var(--red)':'var(--grn)')+'">'+saldoReporteTCTxt(d)+'</span></div>'
+      :'<p style="text-align:center;color:var(--mut);font-size:13px;margin:16px 0">Sin compras ni abonos este mes.</p>')
+    +'<div style="display:flex;flex-direction:column;gap:8px">'
+    +(n?'<button class="bpri" style="width:100%;padding:12px 0;border-radius:14px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px" onclick="exportarReporteTCPdf()">'+icon('download',14)+'Exportar a PDF</button>'
+       +'<button class="btn-sutil" style="width:100%;padding:10px 0;border-radius:14px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px" onclick="copiarReporteTC()">'+icon('clipboard',13)+'Copiar como texto</button>':'')
+    +'<button type="button" onclick="closeModal()" style="width:100%;text-align:center;background:none;border:none;color:var(--mut);font-size:13px;font-weight:700;cursor:pointer;padding:2px">Cerrar</button>'
+    +'</div>');
+}
+// PDF sin librerías, igual que el comprobante de crédito (imprimirComprobanteCredito): se arma
+// el reporte en #printArea (style.css, @media print oculta el resto de la app) y window.print()
+// abre el diálogo del sistema, donde se elige "Guardar como PDF". El título del documento se
+// cambia mientras tanto porque el navegador lo usa como nombre sugerido del archivo.
+function exportarReporteTCPdf(){
+  const m=getM(), d=datosReporteTC(m,curTC);
+  const nombre=(d.t.nombre||'Tarjeta')+' '+m.nombre+' '+(m.año||'');
+  document.getElementById('printArea').innerHTML='<div style="font-family:Arial,Helvetica,sans-serif;color:#1a1a1a">'
+    +'<div style="font-size:20px;font-weight:800;margin-bottom:2px">Reporte de la tarjeta</div>'
+    +'<div style="font-size:13px;color:#666;margin-bottom:14px">'+esc(nombre)+' · '+d.movs.length+' movimientos · generado el '+new Date().toLocaleDateString('es-CO')+'</div>'
+    +tablaReporteTCHtml(d,true)
+    +'<div style="display:flex;justify-content:space-between;margin-top:14px;padding:10px 8px;border:1px solid #ddd;border-radius:8px;font-size:14px">'
+    +'<span style="font-weight:700">Saldo del mes (compras − abonos)</span><span style="font-weight:800">'+saldoReporteTCTxt(d)+'</span></div>'
+    +'</div>';
+  const tituloAntes=document.title;
+  document.title='Reporte '+nombre;
+  const restaurarTitulo=function(){ document.title=tituloAntes; window.removeEventListener('afterprint',restaurarTitulo); };
+  window.addEventListener('afterprint',function(){ setTimeout(restaurarTitulo,1000); },{once:true});
+  setTimeout(function(){
+    try{ window.print(); }catch(e){ restaurarTitulo(); toast('Este navegador no permite imprimir'); }
+  },50);
+}
+// Texto plano del reporte (para pegarlo en WhatsApp, correo, notas…).
+function textoReporteTC(m,tcId){
+  const t=getTC(m,tcId);
+  let saldo=0, compras=0, abonos=0;
+  const lineas=movimientosReporteTC(m,tcId).map(function(x){
+    const ab=x.tipo==='Abono', v=Math.abs(x.valor||0);
+    if(ab){ saldo-=v; abonos+=v; } else { saldo+=v; compras+=v; }
+    return (x.fecha?fmtD(x.fecha):'—')+' · '+(x.descripcion||(ab?'Abono':'Compra'))+' · '+(ab?'-':'+')+cop(v)+' · Saldo '+cop(saldo);
+  });
+  return 'Tarjeta '+(t.nombre||'')+' — '+m.nombre+' '+(m.año||'')+'\n\n'
+    +lineas.join('\n')
+    +'\n\nCompras: '+cop(compras)+'\nAbonos: -'+cop(abonos)+'\nSaldo del mes: '+(saldo<0?'-':'')+cop(Math.abs(saldo));
+}
+function copiarReporteTC(){
+  const txt=textoReporteTC(getM(),curTC);
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ toast('Reporte copiado'); }).catch(function(){ toast('No se pudo copiar'); });
+  } else toast('No se pudo copiar');
+}
 function selectTC(tid){
   curTC=tid;
   render();
