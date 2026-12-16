@@ -634,3 +634,29 @@ test('reporte de tarjeta: compras y abonos del mes en orden de fecha, con saldo 
   assert.ok(txt.includes('Saldo del mes: '+ctx.cop(230000)));
   assert.ok(!txt.includes('Saldo pendiente de Noviembre'));
 });
+// ── Abono repartido entre compras ─────────────────────────────────────────────
+test('abono repartido: un abono ligado por compra elegida + abono general con el sobrante', () => {
+  const ctx = loadApp(); const I = ctx.__internals;
+  I.db = {0:{nombre:'Diciembre',año:2026,q1_gastos:[],q2_gastos:[],nomina:{},
+    tarjetas:{tc1:{id:'tc1',nombre:'Visa',info:{},movimientos:[
+      {id:'a',tipo:'Compra',descripcion:'Mercado',valor:150000,fecha:'2026-12-10'},
+      {id:'b',tipo:'Compra',descripcion:'Gasolina',valor:80000,fecha:'2026-12-02'},
+      {id:'c',tipo:'Compra',descripcion:'Celular',valor:149900,fecha:'2026-12-07'},
+      {id:'x',tipo:'Abono',descripcion:'Abono a Gasolina',valor:-30000,fecha:'2026-12-05',movimientoId:'b'}
+    ]}}}};
+  const m = I.db[0], t = m.tarjetas.tc1;
+  // Pendientes, más antiguas primero; Gasolina ya tiene 30.000 abonados
+  const pend = ctx.tcComprasPendientes(t);
+  assert.equal(pend.map(c => c.mv.id + ':' + c.pendiente).join(','), 'b:50000,c:149900,a:150000');
+  const saldoAntes = ctx.calcTCSaldo(m, 'tc1');
+  const r = ctx.guardarAbonoRepartido(t, 'Abono PSE', 360000, '2026-12-15', null, {b:50000, c:149900, a:100000});
+  assert.equal(r.compras, 3);
+  assert.equal(r.general, 60100);
+  const nuevos = t.movimientos.filter(x => x.descripcion === 'Abono PSE');
+  assert.equal(nuevos.length, 4);
+  assert.equal(new Set(nuevos.map(x => x.grupoAbonoId)).size, 1);
+  assert.equal(nuevos.filter(x => !x.movimientoId)[0].valor, -60100);
+  assert.equal(ctx.calcTCSaldo(m, 'tc1'), saldoAntes - 360000);
+  // Mercado queda con 50.000 pendientes; Gasolina y Celular saldadas
+  assert.equal(ctx.tcComprasPendientes(t).map(c => c.mv.id + ':' + c.pendiente).join(','), 'a:50000');
+});
