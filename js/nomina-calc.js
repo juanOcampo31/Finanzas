@@ -91,9 +91,11 @@ function calcTotalGrupoAware(activos, subMap, excludeTarjetaVinculada){
       var usaBase=!(excludeTarjetaVinculada && x.tcCardId);
       var base=(usaBase && x.presupuesto>0)?x.presupuesto:0;
       if(base>0) return a+base;
-      return a+(subMap[x.id]||[]).filter(function(s){return !s.sinpagar;}).reduce(function(b,s){return b+(s.presupuesto||0);},0);
+      return a+(subMap[x.id]||[]).filter(function(s){return !s.sinpagar;}).reduce(function(b,s){return b+(s.presupuesto||0)-(s.apartadoMonto||0);},0);
     }
-    return a+(x.presupuesto||0);
+    // apartadoMonto: parte de una cuota de crédito ya apartada en la quincena anterior (ver
+    // sincronizarApartadosCredito en catalogos.js) — aquí solo resta lo que falta.
+    return a+(x.presupuesto||0)-(x.apartadoMonto||0);
   },0);
 }
 // Total de gastos activos de una quincena completa (mismo criterio consciente de grupos que

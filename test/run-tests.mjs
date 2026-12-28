@@ -660,3 +660,89 @@ test('abono repartido: un abono ligado por compra elegida + abono general con el
   // Mercado queda con 50.000 pendientes; Gasolina y Celular saldadas
   assert.equal(ctx.tcComprasPendientes(t).map(c => c.mv.id + ':' + c.pendiente).join(','), 'a:50000');
 });
+// ── Editar fechas de un crédito reubica sus cuotas ────────────────────────────
+test('reubicarCuotasCredito: al cambiar la fecha de inicio las cuotas sin pagar pasan a su nueva quincena', () => {
+  const ctx = loadApp(); const I = ctx.__internals;
+  const mes = (nombre, año) => ({nombre, año, q1_gastos:[], q2_gastos:[], tarjeta:[], nomina:{basico_total:0,bonos_total:0,basico_q1:0,basico_q2:0,bonos_q1:0,bonos_q2:0,ded_q1:[],ded_q2:[]}});
+  I.db = {0:mes('Diciembre',2026), 1:mes('Enero',2027), 2:mes('Febrero',2027), 3:mes('Marzo',2027)};
+  I.creditos = {cr1:{id:'cr1',nombre:'Moto',valorPrestamo:3000000,pctAval:0,cuotas:3,tasa:0,fechaInicio:'2027-01-20',frecuencia:'mensual',pagos:[]}};
+  ctx.crearGastosCreditoNuevo('cr1');
+  const ubicacion = () => {
+    const out = [];
+    Object.keys(I.db).forEach(k => ['q1','q2'].forEach(w => (I.db[k][w+'_gastos']||[]).forEach(g => {
+      if (g.creditoId === 'cr1') out.push(g.numCuota + '@' + I.db[k].nombre + '-' + w);
+    })));
+    return out.sort().join(',');
+  };
+  const esperado = () => {
+    const amort = ctx.calcAmortizacion(I.creditos.cr1);
+    return amort.rows.map(r => {
+      const b = ctx.calcQuincenaCuota(new Date(r.fecha + 'T12:00:00'));
+      return r.numero + '@' + ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][b.mes] + '-' + b.which;
+    }).filter(s => !s.includes('Abril')).sort().join(',');
+  };
+  assert.equal(ubicacion(), esperado());
+  const antes = ubicacion();
+  // Se paga la primera cuota y luego se cambia la fecha de inicio (día 5: va a la Q2 del mes anterior)
+  const primera = Object.values(I.db).flatMap(m => [...m.q1_gastos, ...m.q2_gastos]).find(g => g.creditoId === 'cr1' && g.numCuota === 1);
+  ctx.setGastoEstado(primera, 'pagado');
+  const dondePagada = antes.split(',').find(s => s.startsWith('1@'));
+  I.creditos.cr1.fechaInicio = '2027-01-05'; ctx.invalidarAmortCache('cr1');
+  const r = ctx.reubicarCuotasCredito('cr1');
+  assert.ok(r.movidas > 0);
+  const despues = ubicacion().split(',');
+  // La pagada no se mueve; las demás quedan donde les toca con la fecha nueva
+  assert.ok(despues.includes(dondePagada));
+  const esp = esperado().split(',').filter(s => !s.startsWith('1@'));
+  esp.forEach(s => assert.ok(despues.includes(s), 'falta ' + s + ' en ' + despues.join(',')));
+  assert.equal(despues.length, 1 + esp.length);
+});
+// ── Cuota mensual repartida en 2 quincenas ────────────────────────────────────
+test('repartir cuota mensual: la mitad se aparta en la Q anterior y en la de pago solo resta lo que falta', () => {
+  const ctx = loadApp(); const I = ctx.__internals;
+  const mes = (nombre, año) => ({nombre, año, q1_gastos:[], q2_gastos:[], tarjeta:[], nomina:{basico_total:0,bonos_total:0,basico_q1:0,basico_q2:0,bonos_q1:0,bonos_q2:0,ded_q1:[],ded_q2:[]}});
+  I.db = {0:mes('Diciembre',2026), 1:mes('Enero',2027), 2:mes('Febrero',2027)};
+  // Cuotas el 20 de cada mes (Q2), de 600.000
+  I.creditos = {cr1:{id:'cr1',nombre:'Moto',valorPrestamo:1800000,pctAval:0,cuotas:3,tasa:0,fechaInicio:'2026-12-20',frecuencia:'mensual',pagos:[],repartirCuota:true}};
+  ctx.crearGastosCreditoNuevo('cr1');
+  ctx.sincronizarApartadosCredito('cr1');
+  const todos = () => Object.keys(I.db).flatMap(k => ['q1','q2'].flatMap(w => I.db[k][w+'_gastos'].map(g => ({g, mes:I.db[k].nombre, w}))));
+  const cuotas = todos().filter(o => o.g.creditoId === 'cr1');
+  const aparts = todos().filter(o => o.g.apartadoDe);
+  assert.ok(cuotas.length >= 2);
+  assert.equal(aparts.length, cuotas.length);
+  cuotas.forEach(o => {
+    const a = aparts.find(x => x.g.apartadoDe.numCuota === o.g.numCuota);
+    // Cuota en Q2 → apartado en la Q1 del mismo mes, por la mitad
+    assert.equal(a.mes, o.mes); assert.equal(o.w, 'q2'); assert.equal(a.w, 'q1');
+    assert.equal(a.g.presupuesto, Math.round(o.g.presupuesto / 2));
+    assert.equal(o.g.apartadoMonto, a.g.presupuesto);
+  });
+  // Totales: Q1 de enero resta 300.000 (apartado), Q2 resta 300.000 (lo que falta); la cuota sigue en 600.000
+  const ene = I.db[1];
+  assert.equal(ctx.calcTotalQuincena(ene,'q1'), 300000);
+  assert.equal(ctx.calcTotalQuincena(ene,'q2'), 300000);
+  assert.equal(ene.q2_gastos.find(g => g.creditoId === 'cr1').presupuesto, 600000);
+  // Al crear el mes siguiente no se copian los apartados como gastos recurrentes
+  const nm = ctx.buildDraftMonth().nm;
+  assert.equal([...nm.q1_gastos, ...nm.q2_gastos].filter(g => g.apartadoDe).length, 0);
+  // Apagar la opción quita los apartados y la cuota vuelve a restar completa
+  delete I.creditos.cr1.repartirCuota;
+  ctx.sincronizarApartadosCredito('cr1');
+  assert.equal(todos().filter(o => o.g.apartadoDe).length, 0);
+  assert.equal(ctx.calcTotalQuincena(ene,'q2'), 600000);
+  assert.equal(ctx.calcTotalQuincena(ene,'q1'), 0);
+});
+test('repartir cuota mensual: cuota en Q1 aparta en la Q2 del mes anterior', () => {
+  const ctx = loadApp(); const I = ctx.__internals;
+  const mes = (nombre, año) => ({nombre, año, q1_gastos:[], q2_gastos:[], tarjeta:[], nomina:{basico_total:0,bonos_total:0,basico_q1:0,basico_q2:0,bonos_q1:0,bonos_q2:0,ded_q1:[],ded_q2:[]}});
+  I.db = {0:mes('Diciembre',2026), 1:mes('Enero',2027)};
+  I.creditos = {cr1:{id:'cr1',nombre:'Moto',valorPrestamo:1000000,pctAval:0,cuotas:2,tasa:0,fechaInicio:'2027-01-14',frecuencia:'mensual',pagos:[],repartirCuota:true}};
+  ctx.crearGastosCreditoNuevo('cr1');
+  ctx.sincronizarApartadosCredito('cr1');
+  const c = I.db[1].q1_gastos.find(g => g.creditoId === 'cr1' && g.numCuota === 1);
+  assert.ok(c, 'la cuota 1 debe quedar en la Q1 de enero');
+  const a = I.db[0].q2_gastos.find(g => g.apartadoDe && g.apartadoDe.numCuota === 1);
+  assert.ok(a, 'el apartado debe quedar en la Q2 de diciembre');
+  assert.equal(a.presupuesto, 250000);
+});

@@ -416,6 +416,7 @@ function openNewCredito(modo){
     +'<div id="cr-proyeccion" style="margin-top:10px"></div>'
     +'<div class="cbx-row" style="margin-top:2px"><input type="checkbox" id="cr-esmens"'+(creditoDesdeGastoCtx?' checked':'')+'>'
     +'<label for="cr-esmens" style="font-size:13px;color:var(--txt)">Es una mensualidad (colegio, transporte, suscripción...)</label></div>'
+    +repartirCuotaFieldHtml('cr-repartir',!!(crPickerSnapshot&&crPickerSnapshot['cr-repartir']))
     +tarjetaVinculadaFieldHtml(tcVincActual||null)
     +'<div class="macts">'
     +'<button class="bcnl" onclick="creditoDesdeGastoCtx=null;closeModal()">Cancelar</button>'
@@ -549,6 +550,7 @@ function saveNewCredito(){
     cuotas:cuotas, tasa:tasa, fechaInicio:fechaInicio, frecuencia:frecuencia,
     valorCuotaManual:cuotaManual, esMensualidad:esMensualidad, tcVinculada:tcVinculada, pagos:[]
   };
+  if(frecuencia==='mensual'&&document.getElementById('cr-repartir')?.checked) nuevoCredito.repartirCuota=true;
   // Las validaciones de arriba cubren los casos previsibles (cuotas/valor/tasa inválidos), pero
   // calcAmortizacion()/crearGastoDesdeCredito() pueden seguir lanzando ante una combinación no
   // anticipada — sin este try/catch, el crédito quedaba a medio crear (creditos[id] ya escrito)
@@ -564,10 +566,12 @@ function saveNewCredito(){
       const ctx=creditoDesdeGastoCtx; creditoDesdeGastoCtx=null;
       crearGastoDesdeCredito(id,ctx);
       const extra=crearGastosCreditoNuevo(id);
+      sincronizarApartadosCredito(id);
       save();closeModal();render();
       toast(extra?('Crédito creado · '+(extra+1)+' cuotas en tus quincenas'):'Crédito creado y gasto agregado',3000);
     } else {
       const agregados=crearGastosCreditoNuevo(id);
+      sincronizarApartadosCredito(id);
       save();closeModal();openCreditosMenu();
       toast(agregados?('Crédito creado · '+agregados+(agregados===1?' cuota agregada':' cuotas agregadas')+' a tus quincenas'):'Crédito creado',3000);
     }
@@ -1105,6 +1109,7 @@ function editCredito(id){
     +'</div>'
     +'<div class="cbx-row" style="margin-top:2px"><input type="checkbox" id="cr-edit-esmens"'+(cr.esMensualidad?' checked':'')+'>'
     +'<label for="cr-edit-esmens" style="font-size:13px;color:var(--txt)">Es una mensualidad (colegio, transporte, suscripción...)</label></div>'
+    +repartirCuotaFieldHtml('cr-edit-repartir',(crPickerSnapshot&&('cr-edit-repartir' in crPickerSnapshot))?crPickerSnapshot['cr-edit-repartir']:!!cr.repartirCuota)
     +tarjetaVinculadaFieldHtml(tcVincActual||null)
     +'<div class="macts">'
     +'<button class="bcnl" onclick="openCreditoDetalle(\''+id+'\')">Cancelar</button>'
@@ -1151,6 +1156,7 @@ function saveEditCredito(id){
   const esMensualidad=document.getElementById('cr-edit-esmens')?.checked||false;
   const tcVincEl=document.getElementById('cr-tc-vinc');
   const tcVinculada=tcVincEl&&tcVincEl.value?tcVincEl.value:null;
+  const repartirCuota=frecuencia==='mensual'&&!!document.getElementById('cr-edit-repartir')?.checked;
 
   if(!nombre){showAlert('Escribe un nombre');return;}
   if(!Number.isInteger(cuotas)||cuotas<=0){showAlert('El número de cuotas debe ser un entero mayor a 0');return;}
@@ -1180,7 +1186,7 @@ function saveEditCredito(id){
     opts=opts||{};
     const snapshot={nombre:cr.nombre,valorPrestamo:cr.valorPrestamo,pctAval:cr.pctAval,cuotas:cr.cuotas,
       tasa:cr.tasa,fechaInicio:cr.fechaInicio,frecuencia:cr.frecuencia,valorCuotaManual:cr.valorCuotaManual,
-      esMensualidad:cr.esMensualidad,tcVinculada:cr.tcVinculada};
+      esMensualidad:cr.esMensualidad,tcVinculada:cr.tcVinculada,repartirCuota:cr.repartirCuota};
     try{
       cr.nombre=nombre; cr.valorPrestamo=valorPrestamo; cr.pctAval=pctAval;
       cr.cuotas=cuotas; cr.tasa=tasa; cr.fechaInicio=fechaInicio; cr.frecuencia=frecuencia;
@@ -1189,6 +1195,7 @@ function saveEditCredito(id){
       // deja que calcAmortizacionSinCache vuelva a calcularla con la fórmula PMT normal.
       cr.valorCuotaManual=opts.limpiarCuotaManual?null:cuotaManual;
       cr.esMensualidad=esMensualidad; cr.tcVinculada=tcVinculada;
+      if(repartirCuota) cr.repartirCuota=true; else delete cr.repartirCuota;
       invalidarAmortCache(id); // los campos que definen la tabla de amortización cambiaron
 
       // calcAmortizacion ya recalcula las cuotas FUTURAS con los nuevos datos y deja las YA
@@ -1221,7 +1228,15 @@ function saveEditCredito(id){
           });
         });
       }
-      save();render();openCreditoDetalle(id);toast('Crédito actualizado');
+      // Con fechas, frecuencia o plazo nuevos, las cuotas sin pagar pasan a la quincena que les
+      // toca ahora (antes se quedaban en la quincena vieja).
+      var reub=null;
+      if(snapshot.fechaInicio!==fechaInicio||snapshot.frecuencia!==frecuencia||snapshot.cuotas!==cuotas){
+        reub=reubicarCuotasCredito(id);
+      }
+      sincronizarApartadosCredito(id); // valor de las cuotas o la opción de repartir pudieron cambiar
+      save();render();openCreditoDetalle(id);
+      toast('Crédito actualizado'+((reub&&(reub.movidas||reub.agregadas||reub.quitadas))?' · cuotas reubicadas en sus quincenas':''),4000);
     }catch(err){
       Object.assign(cr,snapshot);
       invalidarAmortCache(id);
@@ -1361,7 +1376,7 @@ function deleteCredito(id){
       var lista=mes[key]||[];
       var quedan=lista.filter(function(g){
         if(g.creditoId!==id) return true;
-        if(g.pagado_flag){ g.creditoId=null; g.numCuota=null; return true; }
+        if(g.pagado_flag){ g.creditoId=null; g.numCuota=null; delete g.apartadoMonto; return true; }
         // Recordatorio de la Agenda enlazado: queda sin gasto (igual que agBorrarSoloGasto).
         if(g.agendaId && Array.isArray(mes.agenda)){
           var it=mes.agenda.find(function(x){return x.id===g.agendaId;});
@@ -1383,6 +1398,7 @@ function deleteCredito(id){
   });
   delete creditos[id];
   invalidarAmortCache(id);
+  sincronizarApartadosCredito(id); // sin crédito: quita sus "Apartar cuota"
   save();closeModal();closeWindow();openCreditosMenu();render();
   toast(borrados?('Crédito eliminado · '+borrados+(borrados===1?' cuota pendiente borrada':' cuotas pendientes borradas')):'Crédito eliminado',3000);
 }

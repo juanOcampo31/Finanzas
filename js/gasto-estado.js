@@ -107,6 +107,7 @@ function buildDraftMonth(){
     return gastos
       .filter(function(g){
         if(g.creditoId) return false;
+        if(g.apartadoDe) return false; // "Apartar cuota …": lo crea sincronizarApartadosCredito
         // Un "Resto <tarjeta>" (ver pasarRestoAbonoTC) es deuda de un solo mes: pagado, no se
         // repite; sin pagar, sigue pasando al mes siguiente hasta que se pague.
         if(g.tcResto&&g.pagado_flag) return false;
@@ -372,6 +373,9 @@ function confirmCreateMonth(){
     delete db[nk-1].agendaFutura; // ya pasaron al mes nuevo (ver agMaterializarFuturos)
   }
   db[nk]=nm;
+  // Créditos con la cuota repartida: las cuotas del mes nuevo necesitan su "Apartar cuota" en la
+  // quincena anterior (que puede ser la Q2 del mes que se cierra).
+  if(typeof sincronizarApartadosTodos==='function') sincronizarApartadosTodos();
   save();curM=nk;curTab=0;homeQ=homeQParaMes(nm);curNomQ=homeQ;
   gFiltro={q1:'todos',q2:'todos'};
   gSort={q1:'orden',q2:'orden'};

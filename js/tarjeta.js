@@ -76,8 +76,19 @@ function tcDistAsignado(){
 function tcDistRender(){
   const box=document.getElementById('tc-dist');
   if(!box||!window._tcDist) return;
-  const pend=tcComprasPendientes(getTC(getM()));
-  if(tcTipo!=='Abono'||!pend.length){ box.innerHTML=''; return; }
+  if(tcTipo!=='Abono'){ box.innerHTML=''; return; }
+  const m=getM(), t=getTC(m);
+  const pend=tcComprasPendientes(t);
+  if(!pend.length){
+    // Antes la sección se ocultaba sin decir nada y parecía que no cargaba.
+    const hayCompras=(t.movimientos||[]).some(function(x){return x.tipo==='Compra';});
+    box.innerHTML='<div style="margin:0 0 10px;padding:10px 14px;background:var(--surf);border:1px solid var(--brd);border-radius:16px;font-size:12px;color:var(--mut);line-height:1.45">'
+      +'<b style="color:var(--txt)">Aplicar a compras:</b> '
+      +(hayCompras?'todas las compras de '+esc(t.nombre||'esta tarjeta')+' en '+esc(m.nombre)+' ya están pagadas.'
+                  :esc(t.nombre||'Esta tarjeta')+' no tiene compras registradas en '+esc(m.nombre)+'.')
+      +' El abono queda como abono general.</div>';
+    return;
+  }
   const sel=window._tcDist.sel;
   const filas=pend.map(function(c){
     const id=c.mv.id, act=sel[id]!=null;
