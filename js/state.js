@@ -55,6 +55,7 @@ let gFilterOpen= {'q1':false,'q2':false};   // popup de Filtro (por método) abi
 let gOrdenOpen = {'q1':false,'q2':false};   // popup de Ordenar abierto, Q1/Q2 (ver toggleGOrden)
 let headerUserMenuOpen=false;   // panel del menú de usuario (bloque de identidad), en el header
 let headerMonthPanelOpen=false; // panel del selector de mes (pastilla derecha), en el header
+let headerMonthYear=null;      // año elegido en las fichas del selector de mes (null = año del mes activo)
 let igHelpOpen=false;           // panel de ayuda ("?") de Información general — colapsado por defecto
 let gGroupOpen  = {};  // group open state: {groupId: bool}
 let tcAbonoOpen = {};  // detalle de abonos de una compra de tarjeta expandido: {movimientoId: bool}

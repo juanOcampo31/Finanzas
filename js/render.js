@@ -143,7 +143,7 @@ function toggleHeaderUserMenu(){
 }
 function toggleHeaderMonthPanel(){
   headerMonthPanelOpen=!headerMonthPanelOpen;
-  if(headerMonthPanelOpen) headerUserMenuOpen=false;
+  if(headerMonthPanelOpen){ headerUserMenuOpen=false; headerMonthYear=null; }
   render();
 }
 // "Tocar fuera para cerrar": el <div class="scroll"> (todo el contenido debajo del header)
@@ -230,23 +230,34 @@ function renderHeaderUserMenu(){
 // quedar al menos un mes en la app.
 function renderHeaderMonthPanel(){
   if(!headerMonthPanelOpen) return '';
-  const keys=Object.keys(db).map(Number).sort(function(a,b){return a-b;});
-  const puedeBorrar=keys.length>1;
+  const todas=Object.keys(db).map(Number).sort(function(a,b){return a-b;});
+  const puedeBorrar=todas.length>1;
+  // Fichas de año (solo si hay meses de más de un año): al abrir arranca en el año del mes
+  // activo; el punto ámbar avisa si ese año tiene meses con pendientes.
+  const años=[...new Set(todas.map(function(k){return db[k].año;}))].sort(function(a,b){return a-b;});
+  const añoAct=años.indexOf(headerMonthYear)>=0?headerMonthYear:(db[curM]?db[curM].año:años[años.length-1]);
+  const keys=años.length>1?todas.filter(function(k){return db[k].año===añoAct;}):todas;
+  const fichas=años.length>1?'<div style="display:flex;gap:6px;flex-wrap:wrap;padding:6px 12px">'+años.map(function(a){
+    const sel=a===añoAct;
+    const pendA=todas.some(function(k){return db[k].año===a&&mesTienePendientes(k);});
+    return '<button onclick="event.stopPropagation();headerMonthYear='+a+';render()" style="display:flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid '+(sel?'var(--acc)':'var(--brd2)')+';background:'+(sel?'var(--acc-d)':'transparent')+';color:'+(sel?'var(--txt)':'var(--mut)')+'">'+a
+      +(pendA?'<span style="width:6px;height:6px;border-radius:50%;background:var(--amb)"></span>':'')+'</button>';
+  }).join('')+'</div>':'';
   const filas=keys.map(function(k){
     const mes=db[k];
     const activo=k===curM;
     const pend=mesTienePendientes(k);
     const trashBtn=puedeBorrar
-      ?'<button onclick="event.stopPropagation();headerMonthPanelOpen=false;confirmDeleteMonth('+k+')" style="background:none;border:none;color:var(--red);padding:4px;cursor:pointer;display:flex;align-items:center;flex-shrink:0">'+icon('trash',15)+'</button>'
+      ?'<button onclick="event.stopPropagation();headerMonthPanelOpen=false;confirmDeleteMonth('+k+')" style="background:none;border:none;color:var(--red);padding:2px;cursor:pointer;display:flex;align-items:center;flex-shrink:0">'+icon('trash',14)+'</button>'
       :'';
-    return '<div onclick="headerMonthPanelOpen=false;goToMonth('+k+')" style="padding:13px 16px;min-height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--brd);cursor:pointer;background:'+(activo?'var(--acc-d)':'transparent')+'">'
-      +'<span style="font-size:14px;font-weight:'+(activo?'700':'600')+';color:'+(activo?'var(--txt)':'var(--mut)')+';flex:1;min-width:0">'+esc(mes.nombre)+' '+mes.año+'</span>'
+    return '<div onclick="headerMonthPanelOpen=false;goToMonth('+k+')" style="padding:4px 14px;min-height:30px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--brd);cursor:pointer;background:'+(activo?'var(--acc-d)':'transparent')+'">'
+      +'<span style="font-size:13px;font-weight:'+(activo?'700':'600')+';color:'+(activo?'var(--txt)':'var(--mut)')+';flex:1;min-width:0">'+esc(mes.nombre)+' '+mes.año+'</span>'
       +(pend?'<span style="width:6px;height:6px;border-radius:50%;background:var(--amb);flex-shrink:0"></span>':'')
       +trashBtn
       +'</div>';
   }).join('');
-  const nuevoMesBtn='<div onclick="headerMonthPanelOpen=false;openNewMonth()" style="padding:13px 16px;border-top:1px solid var(--brd);cursor:pointer;color:var(--acc);font-size:13px;font-weight:600">+ Nuevo mes</div>';
-  return '<div style="margin:0 16px 14px;background:var(--surf2);border:1px solid var(--brd2);border-radius:16px;overflow:hidden">'+filas+nuevoMesBtn+'</div>';
+  const nuevoMesBtn='<div onclick="headerMonthPanelOpen=false;openNewMonth()" style="padding:7px 14px;border-top:1px solid var(--brd);cursor:pointer;color:var(--acc);font-size:13px;font-weight:600">+ Nuevo mes</div>';
+  return '<div style="margin:0 16px 14px;background:var(--surf2);border:1px solid var(--brd2);border-radius:16px;overflow:hidden">'+fichas+filas+nuevoMesBtn+'</div>';
 }
 
 // ── Render principal ──────────────────────────────────────────────────────────
