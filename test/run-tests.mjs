@@ -746,3 +746,49 @@ test('repartir cuota mensual: cuota en Q1 aparta en la Q2 del mes anterior', () 
   assert.ok(a, 'el apartado debe quedar en la Q2 de diciembre');
   assert.equal(a.presupuesto, 250000);
 });
+// ── Crear mes: trae las cuotas que quedaron en un mes anterior ────────────────
+test('crear mes: cuotas de ese mes que estaban mal ubicadas en un mes anterior pasan al mes nuevo', () => {
+  const ctx = loadApp(); const I = ctx.__internals;
+  const mes = (nombre, año) => ({nombre, año, q1_gastos:[], q2_gastos:[], tarjeta:[], nomina:{basico_total:0,bonos_total:0,basico_q1:0,basico_q2:0,bonos_q1:0,bonos_q2:0,ded_q1:[],ded_q2:[]}});
+  I.db = {0:mes('Noviembre',2026), 1:mes('Diciembre',2026)};
+  // Quincenal desde el 20 de dic: cuotas 20 dic, ~4 ene, ~19 ene...
+  I.creditos = {cr1:{id:'cr1',nombre:'Celular',valorPrestamo:1200000,pctAval:0,cuotas:6,tasa:0,fechaInicio:'2026-12-20',frecuencia:'quincenal',pagos:[]}};
+  const amort = ctx.calcAmortizacion(I.creditos.cr1);
+  const deEnero = amort.rows.filter(r => { const b = ctx.calcQuincenaCuota(new Date(r.fecha+'T12:00:00')); return b.año===2027 && b.mes===0; });
+  assert.ok(deEnero.length >= 1);
+  // Esas cuotas quedaron (por una edición vieja) en la Q1 de diciembre
+  deEnero.forEach(r => I.db[1].q1_gastos.push({id:'g'+r.numero,nombre:'Crédito Celular',presupuesto:r.valorCuota,metodo:'',pagado_real:null,estado:null,
+    pagado_flag:false,sinpagar:false,parentId:null,esGrupo:false,cuotas_total:6,cuota_actual:r.numero,creditoId:'cr1',numCuota:r.numero}));
+  const d = ctx.buildDraftMonth();
+  ctx.window._draftMonth = d.nm; ctx.window._draftKey = d.nk;
+  ctx.confirmCreateMonth();
+  const ene = I.db[d.nk];
+  const enEnero = [...ene.q1_gastos, ...ene.q2_gastos].filter(g => g.creditoId === 'cr1').map(g => g.numCuota).sort();
+  assert.equal(enEnero.join(','), deEnero.map(r => r.numero).sort().join(','));
+  assert.equal(I.db[1].q1_gastos.filter(g => g.creditoId === 'cr1').length, 0);
+});
+test('repartir cuota mensual: el apartado de la próxima cuota se crea aunque su mes aún no exista', () => {
+  const ctx = loadApp(); const I = ctx.__internals;
+  const mes = (nombre, año) => ({nombre, año, q1_gastos:[], q2_gastos:[], tarjeta:[], nomina:{basico_total:0,bonos_total:0,basico_q1:0,basico_q2:0,bonos_q1:0,bonos_q2:0,ded_q1:[],ded_q2:[]}});
+  I.db = {0:mes('Noviembre',2026), 1:mes('Diciembre',2026)};
+  // Cuotas el 15 de cada mes (Q1): cuota 1 en dic, cuota 2 en enero (mes sin crear)
+  I.creditos = {cr1:{id:'cr1',nombre:'iPhone',valorPrestamo:3000000,pctAval:0,cuotas:3,tasa:0,fechaInicio:'2026-12-15',frecuencia:'mensual',pagos:[],repartirCuota:true}};
+  ctx.crearGastosCreditoNuevo('cr1');
+  ctx.sincronizarApartadosCredito('cr1');
+  const a1 = I.db[0].q2_gastos.find(g => g.apartadoDe && g.apartadoDe.numCuota === 1);
+  assert.ok(a1, 'apartado de la cuota 1 en la Q2 de noviembre');
+  const a2 = I.db[1].q2_gastos.find(g => g.apartadoDe && g.apartadoDe.numCuota === 2);
+  assert.ok(a2, 'apartado de la cuota 2 en la Q2 de diciembre');
+  assert.equal(a2.presupuesto, 500000);
+  // Al crear enero la cuota 2 toma el apartado existente (sin duplicarlo)
+  const d = ctx.buildDraftMonth();
+  ctx.window._draftMonth = d.nm; ctx.window._draftKey = d.nk;
+  ctx.confirmCreateMonth();
+  const ene = I.db[d.nk];
+  const c2 = ene.q1_gastos.find(g => g.creditoId === 'cr1' && g.numCuota === 2);
+  assert.ok(c2);
+  assert.equal(c2.apartadoMonto, 500000);
+  const todos = Object.values(I.db).flatMap(m => [...m.q1_gastos, ...m.q2_gastos]);
+  assert.equal(todos.filter(g => g.apartadoDe && g.apartadoDe.numCuota === 2).length, 1);
+  assert.ok(ene.q2_gastos.find(g => g.apartadoDe && g.apartadoDe.numCuota === 3), 'apartado de la cuota 3 en la Q2 de enero');
+});

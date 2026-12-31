@@ -189,7 +189,7 @@ function renderGastos(gastos,which) {
         subRealLine='<span style="color:var(--grn)">Pag: '+cop(sumAbonosSub)+'</span>';
       }
     }
-    if(!subRealLine&&!sp&&s.apartadoMonto>0) subRealLine='<span style="color:var(--amb)">Apartado '+cop(s.apartadoMonto)+'</span>';
+    if(!subRealLine&&!sp&&s.apartadoMonto>0) subRealLine='<span style="color:var(--amb)">Apartado '+cop(s.apartadoMonto)+'</span> - <span style="color:var(--mut)">Pen. '+cop(Math.max(0,(s.presupuesto||0)-s.apartadoMonto))+'</span>';
     if(!subRealLine) subRealLine=s.pagado_real!=null&&s.pagado_real!==s.presupuesto?'Real: '+cop(s.pagado_real):esc(s.metodo||'');
     return '<div class="g-sub-row'+(st?' row-aplazado':'')+'">'
       +'<div class="gchk '+chkCls+'" onclick="toggleP(event,\''+s.id+'\',\''+wh+'\')">'+chkTxt+'</div>'
@@ -292,8 +292,8 @@ function renderGastos(gastos,which) {
       }
     }
     // Cuota con la mitad ya apartada en la quincena anterior (ver sincronizarApartadosCredito):
-    // se muestra completa (es lo que se paga), pero aquí solo resta lo que falta.
-    if(!realLine&&!p&&g.apartadoMonto>0) realLine='<span style="color:var(--amb)">Apartado '+cop(g.apartadoMonto)+'</span>';
+    // el monto se muestra completo y debajo lo apartado y lo que falta (Pen.).
+    if(!realLine&&!p&&g.apartadoMonto>0) realLine='<span style="color:var(--amb)">Apartado '+cop(g.apartadoMonto)+'</span> - <span style="color:var(--mut)">Pen. '+cop(Math.max(0,(g.presupuesto||0)-g.apartadoMonto))+'</span>';
     if(!realLine) realLine=g.pagado_real!=null&&g.pagado_real!==g.presupuesto?'Real: '+cop(g.pagado_real):esc(g.metodo||'');
     var rowCls='grow g-drag-item '+gCls+(hoyFlag&&!p&&!tras?' row-hoy':'');
     return '<div class="'+rowCls+'" data-gid="'+g.id+'" onclick="editGasto(\''+g.id+'\',\''+which+'\')" onpointerdown="startDragGasto(event,\''+g.id+'\',\''+which+'\')">'

@@ -768,34 +768,53 @@ function sincronizarApartadosCredito(crId){
       if(g.apartadoDe&&g.apartadoDe.creditoId===crId) apartados[g.apartadoDe.numCuota]={g:g,k:k,w:w};
     });
   }); });
-  const usados={}, quitar=new Set(), mover=[], crear=[];
+  const usados={}, quitar=new Set(), mover=[], crear=[], vistas={};
+  // Deja el apartado de la cuota n en (kA,wA). c = gasto de la cuota (null si su mes aún no existe).
+  function asegurar(n,valor,kA,wA,c,pagada){
+    const mitad=Math.round((valor||0)/2);
+    const nombre='Apartar cuota '+cr.nombre+' '+n+'/'+cr.cuotas;
+    const ap=apartados[n];
+    if(ap){
+      usados[n]=true;
+      if(!ap.g.pagado_flag){
+        if(kA==null){ quitar.add(ap.g); if(c) delete c.apartadoMonto; return; }
+        ap.g.presupuesto=mitad; ap.g.nombre=nombre;
+        if(ap.k!==kA||ap.w!==wA){ quitar.add(ap.g); mover.push({g:ap.g,k:kA,w:wA}); }
+      }
+      if(c) c.apartadoMonto=ap.g.presupuesto;
+    } else if(!pagada&&kA!=null&&mitad>0){
+      crear.push({k:kA,w:wA,g:{id:uid(),nombre:nombre,presupuesto:mitad,metodo:'',pagado_real:null,estado:null,
+        pagado_flag:false,sinpagar:false,parentId:null,esGrupo:false,cuotas_total:0,cuota_actual:0,
+        apartadoDe:{creditoId:crId,numCuota:n}}});
+      if(c) c.apartadoMonto=mitad;
+      usados[n]=true;
+    } else if(c) delete c.apartadoMonto;
+  }
   claves.forEach(function(k){ ['q1','q2'].forEach(function(w){
     (db[k][w+'_gastos']||[]).forEach(function(c){
       if(c.creditoId!==crId||!c.numCuota||c.apartadoDe) return;
+      vistas[c.numCuota]=true;
       if(!activo){ delete c.apartadoMonto; return; }
       // Quincena anterior: Q1 del mismo mes si la cuota está en Q2; Q2 del mes anterior si está en Q1.
       const kA=w==='q2'?k:claves.find(function(x){return idx(x)===idx(k)-1;});
-      const wA=w==='q2'?'q1':'q2';
-      const mitad=Math.round((c.presupuesto||0)/2);
-      const nombre='Apartar cuota '+cr.nombre+' '+c.numCuota+'/'+cr.cuotas;
-      const ap=apartados[c.numCuota];
-      if(ap){
-        usados[c.numCuota]=true;
-        if(!ap.g.pagado_flag){
-          if(kA==null){ quitar.add(ap.g); delete c.apartadoMonto; return; }
-          ap.g.presupuesto=mitad; ap.g.nombre=nombre;
-          if(ap.k!==kA||ap.w!==wA){ quitar.add(ap.g); mover.push({g:ap.g,k:kA,w:wA}); }
-        }
-        c.apartadoMonto=ap.g.presupuesto;
-      } else if(!c.pagado_flag&&kA!=null&&mitad>0){
-        crear.push({k:kA,w:wA,g:{id:uid(),nombre:nombre,presupuesto:mitad,metodo:'',pagado_real:null,estado:null,
-          pagado_flag:false,sinpagar:false,parentId:null,esGrupo:false,cuotas_total:0,cuota_actual:0,
-          apartadoDe:{creditoId:crId,numCuota:c.numCuota}}});
-        c.apartadoMonto=mitad;
-        usados[c.numCuota]=true;
-      } else delete c.apartadoMonto;
+      asegurar(c.numCuota,c.presupuesto,kA,w==='q2'?'q1':'q2',c,c.pagado_flag);
     });
   }); });
+  // Cuotas cuyo mes todavía no está creado (p. ej. la de enero cuando el último mes es diciembre):
+  // su apartado va en la Q2 del último mes, así que se crea ya, sin esperar a que exista el mes de pago.
+  if(activo&&!cr.refinanciado){
+    try{
+      calcAmortizacion(cr).rows.forEach(function(row,i){
+        if(vistas[row.numero]) return;
+        const b=calcQuincenaCuota(new Date(row.fecha+'T12:00:00'));
+        const ib=b.año*12+b.mes;
+        if(claves.some(function(x){return idx(x)===ib;})) return; // su mes existe: la cuota se quitó o va por nómina
+        const kA=b.which==='q2'?null:claves.find(function(x){return idx(x)===ib-1;});
+        if(kA==null) return;
+        asegurar(row.numero,row.valorCuota,kA,'q2',null,!!(cr.pagos&&cr.pagos[i]));
+      });
+    }catch(e){ console.error('Apartados del crédito '+crId+':',e); }
+  }
   // Apartados que ya no corresponden a ninguna cuota (o la opción está apagada).
   Object.keys(apartados).forEach(function(n){ if(!usados[n]) quitar.add(apartados[n].g); });
   if(quitar.size){
@@ -818,6 +837,37 @@ function sincronizarApartadosTodos(){
 function repartirCuotaFieldHtml(id,checked){
   return '<div class="cbx-row" style="margin-top:2px"><input type="checkbox" id="'+id+'"'+(checked?' checked':'')+'>'
     +'<label for="'+id+'" style="font-size:13px;color:var(--txt);line-height:1.35">Repartir la cuota en 2 quincenas <span style="color:var(--mut);font-size:11.5px">(solo mensual): aparta la mitad en la quincena anterior y la otra mitad en la de pago</span></label></div>';
+}
+
+// Al confirmar un mes nuevo (db[nk] ya existe): cuotas SIN PAGAR que por su fecha pertenecen a
+// este mes pero quedaron como gasto en un mes ANTERIOR (p. ej. por haber editado las fechas del
+// crédito antes de que existiera reubicarCuotasCredito). generarGastosCredito no las crea porque
+// "ya existen", así que el mes nuevo quedaba sin ellas — se traen a su quincena. Las vencidas
+// (fecha anterior al mes donde están) no se tocan: van en el otro sentido.
+function traerCuotasAlMesNuevo(nk){
+  const nm=db[nk]; if(!nm) return 0;
+  const miNm=MESES.indexOf(nm.nombre), idxNm=nm.año*12+miNm;
+  let movidas=0;
+  Object.keys(db).forEach(function(k){
+    const mes=db[k];
+    if(k===String(nk)||mes.año*12+MESES.indexOf(mes.nombre)>=idxNm) return;
+    ['q1','q2'].forEach(function(w){
+      const lista=mes[w+'_gastos']||[];
+      mes[w+'_gastos']=lista.filter(function(g){
+        if(!g.creditoId||!g.numCuota||g.pagado_flag||g.sinpagar) return true;
+        const cr=creditos[g.creditoId]; if(!cr) return true;
+        let row; try{ row=calcAmortizacion(cr).rows[g.numCuota-1]; }catch(e){ return true; }
+        if(!row) return true;
+        const b=calcQuincenaCuota(new Date(row.fecha+'T12:00:00'));
+        if(b.año!==nm.año||b.mes!==miNm) return true;
+        g.parentId=null;
+        (nm[b.which+'_gastos']=nm[b.which+'_gastos']||[]).push(g);
+        movidas++;
+        return false;
+      });
+    });
+  });
+  return movidas;
 }
 
 function generarGastosCredito(nm){

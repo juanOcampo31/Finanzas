@@ -373,6 +373,8 @@ function confirmCreateMonth(){
     delete db[nk-1].agendaFutura; // ya pasaron al mes nuevo (ver agMaterializarFuturos)
   }
   db[nk]=nm;
+  // Cuotas de este mes que habían quedado en un mes anterior (ver traerCuotasAlMesNuevo).
+  if(typeof traerCuotasAlMesNuevo==='function') traerCuotasAlMesNuevo(nk);
   // Créditos con la cuota repartida: las cuotas del mes nuevo necesitan su "Apartar cuota" en la
   // quincena anterior (que puede ser la Q2 del mes que se cierra).
   if(typeof sincronizarApartadosTodos==='function') sincronizarApartadosTodos();
