@@ -293,7 +293,7 @@ function abrirReporteTC(){
        +'<span style="font-weight:800;color:'+(d.saldo>0?'var(--red)':'var(--grn)')+'">'+saldoReporteTCTxt(d)+'</span></div>'
       :'<p style="text-align:center;color:var(--mut);font-size:13px;margin:16px 0">Sin compras ni abonos este mes.</p>')
     +'<div style="display:flex;flex-direction:column;gap:8px">'
-    +(n?'<button class="bpri" style="width:100%;padding:12px 0;border-radius:14px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px" onclick="exportarReporteTCPdf()">'+icon('download',14)+'Exportar a PDF</button>'
+    +(n?'<button class="bpri" style="width:100%;padding:10px 0;border-radius:12px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px" onclick="exportarReporteTCPdf()">'+icon('download',14)+'Exportar a PDF</button>'
        +'<button class="btn-sutil" style="width:100%;padding:10px 0;border-radius:14px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px" onclick="copiarReporteTC()">'+icon('clipboard',13)+'Copiar como texto</button>':'')
     +'<button type="button" onclick="closeModal()" style="width:100%;text-align:center;background:none;border:none;color:var(--mut);font-size:13px;font-weight:700;cursor:pointer;padding:2px">Cerrar</button>'
     +'</div>');

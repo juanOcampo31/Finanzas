@@ -62,6 +62,8 @@ if(typeof document!=='undefined'&&document.addEventListener){
 
 // ── Modal ─────────────────────────────────────────────────────────────────────
 function openModal(h){minimizarPanelesHeader();document.getElementById('mc').innerHTML=h;document.getElementById('mbg').classList.add('open');}
+// Alias de openModal (los menús del perfil la usan): el tamaño compacto ahora es el estándar de todos los modales.
+function openModalCmp(h){openModal(h);}
 // Número de recuperación obligatorio (ver exigirNumeroRecuperacion en auth.js): mientras falte,
 // cerrar cualquier modal vuelve a mostrar el que lo pide, y tocar el fondo no lo cierra. Si un
 // flujo cierra y abre otro modal enseguida (p.ej. showConfirm → acción), ese nuevo lo tapa y al

@@ -582,11 +582,11 @@ function renderAsociarPagosGrupoTC(){
 function abrirElegirMovimientoTCG(gastoId){
   var batch=window._tcgPagoBatch;
   if(!batch) return;
-  var itemsHtml='<div onclick="elegirMovimientoTCG(\''+gastoId+'\',\'\')" style="padding:13px 4px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--brd);cursor:pointer">'
+  var itemsHtml='<div onclick="elegirMovimientoTCG(\''+gastoId+'\',\'\')" style="padding:8px 4px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--brd);cursor:pointer">'
     +'<span style="font-size:14px;font-weight:600;color:var(--txt)">Abono genérico</span>'
     +'<span style="font-size:12px;color:var(--mut)">Sin asociar</span></div>'
     +batch.compras.map(function(mv){
-      return '<div onclick="elegirMovimientoTCG(\''+gastoId+'\',\''+mv.id+'\')" style="padding:13px 4px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--brd);cursor:pointer">'
+      return '<div onclick="elegirMovimientoTCG(\''+gastoId+'\',\''+mv.id+'\')" style="padding:8px 4px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--brd);cursor:pointer">'
         +'<span style="font-size:14px;font-weight:600;color:var(--txt)">'+esc(mv.descripcion||'Sin descripción')+'</span>'
         +'<span style="font-size:13px;color:var(--mut);flex-shrink:0">'+cop(Math.abs(mv.valor||0))+'</span></div>';
     }).join('');

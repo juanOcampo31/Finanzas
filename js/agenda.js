@@ -633,7 +633,7 @@ function agFormHtml(){
     +'</div>';
 
   var conceptoHtml='<div><label style="display:block;font-size:11px;font-weight:700;color:'+AG.txt5+';letter-spacing:.04em;margin-bottom:5px">CONCEPTO</label>'
-    +'<input id="ag-concepto" type="text" placeholder="'+(esPago?'¿Qué pago quieres recordar?':'¿Qué tienes que hacer?')+'" style="width:100%;padding:12px 13px;background:'+AG.bg4+';border:1.5px solid '+AG.cian+';border-radius:12px;font-size:15px;font-weight:700;color:'+AG.txt1+'"></div>';
+    +'<input id="ag-concepto" type="text" placeholder="'+(esPago?'¿Qué pago quieres recordar?':'¿Qué tienes que hacer?')+'" style="width:100%;padding:8px 11px;background:'+AG.bg4+';border:1.5px solid '+AG.cian+';border-radius:12px;font-size:15px;font-weight:700;color:'+AG.txt1+'"></div>';
 
   var camposHtml='<div class="ig-field-row">'
     +'<div><label style="display:block;font-size:11px;font-weight:700;color:'+AG.txt5+';margin-bottom:5px">FECHA</label>'
@@ -661,9 +661,9 @@ function agFormHtml(){
     +'<span style="font-size:14px;font-weight:800;color:'+AG.txt2+'">Nuevo en la agenda</span>'
     +'<span style="width:56px"></span>'
     +'</div>'
-    +'<div style="padding:16px 18px 18px;display:flex;flex-direction:column;gap:14px">'
+    +'<div style="padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px">'
     +tipoSelector+conceptoHtml+camposHtml+repetirHtml+switchHtml
-    +'<button onclick="agGuardarNuevo()" style="padding:15px 0;border-radius:14px;background:'+AG.cian+';color:#052B33;border:none;font-size:15.5px;font-weight:800;cursor:pointer">'+botonTxt+'</button>'
+    +'<button onclick="agGuardarNuevo()" style="padding:10px 0;border-radius:12px;background:'+AG.cian+';color:#052B33;border:none;font-size:14px;font-weight:800;cursor:pointer">'+botonTxt+'</button>'
     +'</div>';
 }
 // El bloque "Registrarlo también como gasto" se reconstruye SOLO a sí mismo (ver
@@ -727,12 +727,12 @@ function agBloqueRegistrarGastoHtml(){
   // mismo estándar que en el formulario de gasto (ver stdFormRowHtml en js/format-utils.js):
   // fila de una sola línea que abre un picker de pantalla completa (agAbrirPickerFormaPago).
   var formaPagoActual=agFormFormaPago||((catMetodos[0]||{}).nombre||'');
-  // margin:0 -14px hace que la fila "sangre" hasta el borde del panel (que ya trae padding
+  // margin:0 -10px hace que la fila "sangre" hasta el borde del panel (que ya trae padding
   // propio de 14px para el resto de sus hijos), igual que las filas de la tarjeta Detalles del
   // formulario de gasto dentro de su propia tarjeta.
-  var formaPagoHtml=(on&&!gastoExistente)?('<div style="margin:0 -14px">'+stdFormRowHtml('card','var(--grn-d)','var(--grn)','Forma de pago',formaPagoActual,'agAbrirPickerFormaPago()')+'</div>'):'';
+  var formaPagoHtml=(on&&!gastoExistente)?('<div style="margin:0 -10px">'+stdFormRowHtml('card','var(--grn-d)','var(--grn)','Forma de pago',formaPagoActual,'agAbrirPickerFormaPago()')+'</div>'):'';
 
-  return '<div id="ag-bloque-gasto" style="padding:14px;background:'+AG.bg3+';border:1px solid '+AG.accBg3+';border-radius:14px;display:flex;flex-direction:column;gap:12px">'
+  return '<div id="ag-bloque-gasto" style="padding:10px;background:'+AG.bg3+';border:1px solid '+AG.accBg3+';border-radius:14px;display:flex;flex-direction:column;gap:12px">'
     +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">'
     +'<div style="min-width:0">'
     +'<div style="font-size:13.5px;font-weight:800;color:'+AG.txt2+'">Registrarlo también como gasto</div>'
@@ -830,7 +830,7 @@ function agAbrirPickerGastoExistente(){
     // un gasto agrupado se veía igual que uno suelto y no quedaba claro dónde encontrarlo luego.
     var grupoPadre=g.parentId?listaCompleta.find(function(x){return x.id===g.parentId;}):null;
     var subTxt=grupoPadre?('<div style="font-size:11px;color:var(--mut);margin-top:1px">en '+esc(nombreGasto(grupoPadre))+'</div>'):'';
-    return '<div onclick="agElegirGastoExistente(\''+g.id+'\')" style="padding:13px 4px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--brd);cursor:pointer">'
+    return '<div onclick="agElegirGastoExistente(\''+g.id+'\')" style="padding:8px 4px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--brd);cursor:pointer">'
       +'<span><span style="font-size:14px;font-weight:600;color:var(--txt);display:block">'+esc(nombreGasto(g))+'</span>'+subTxt+'</span>'
       +'<span style="font-size:13px;color:var(--mut);flex-shrink:0">'+cop(g.presupuesto)+'</span>'
       +'</div>';
@@ -971,12 +971,12 @@ function agGuardarNuevoFuturo(concepto,fecha,hora){
 function agMostrarConfirmacion(item,gasto,esExistente){
   var d=new Date(item.fecha+'T12:00:00');
   var checkHtml='<div style="width:46px;height:46px;border-radius:23px;background:'+AG.accBg2+';border:1.5px solid '+AG.cian+';display:flex;align-items:center;justify-content:center;margin:0 auto 14px;color:'+AG.cian2+'">'+icon('check',22)+'</div>';
-  var tarjetaRecordatorio='<div style="flex:1;padding:12px;background:'+AG.bg5+';border:1px solid '+AG.bd1+';border-radius:12px;min-width:0">'
+  var tarjetaRecordatorio='<div style="flex:1;padding:9px;background:'+AG.bg5+';border:1px solid '+AG.bd1+';border-radius:12px;min-width:0">'
     +'<div style="font-size:9px;font-weight:800;color:'+AG.txt5+';text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Recordatorio</div>'
     +'<div style="font-size:13px;font-weight:700;color:'+AG.txt2+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(item.concepto)+'</div>'
     +'<div style="font-size:11px;color:'+AG.txt5+';margin-top:2px">'+d.getDate()+' · '+(item.which?item.which.toUpperCase():'')+'</div>'
     +'</div>';
-  var tarjetaGasto=gasto?('<div style="flex:1;padding:12px;background:'+AG.bg5+';border:1px solid '+AG.bd1+';border-radius:12px;min-width:0">'
+  var tarjetaGasto=gasto?('<div style="flex:1;padding:9px;background:'+AG.bg5+';border:1px solid '+AG.bd1+';border-radius:12px;min-width:0">'
     +'<div style="font-size:9px;font-weight:800;color:'+AG.txt5+';text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Gasto'+(esExistente?' (ya existía)':'')+'</div>'
     +'<div style="font-size:13px;font-weight:700;color:'+AG.txt2+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(gasto.metodo||'')+'</div>'
     +(esExistente?''

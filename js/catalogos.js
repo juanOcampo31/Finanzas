@@ -1,11 +1,11 @@
 // ── CATÁLOGOS: Tipos de gasto, Formas de pago y Categorías hormiga ─────────────
 function openCatalogosMenu(){
-  openModal('<div class="mtitle">Catálogos</div>'
+  openModalCmp('<div class="mtitle">Catálogos</div>'
     +'<div style="display:flex;flex-direction:column">'
-    +'<div onclick="openCatList(\'metodos\')" style="display:flex;align-items:center;justify-content:space-between;padding:14px 4px;cursor:pointer">'
+    +'<div onclick="openCatList(\'metodos\')" style="display:flex;align-items:center;justify-content:space-between;padding:8px 4px;cursor:pointer">'
     +'<span style="font-size:14px;color:var(--txt)">Formas de pago</span>'
     +'<span style="font-size:11px;color:var(--mut);display:inline-flex;align-items:center;gap:4px">'+catMetodos.length+' ítem(s)'+icon('chevronRight',12)+'</span></div>'
-    +'<div onclick="openCatList(\'hormiga\')" style="display:flex;align-items:center;justify-content:space-between;padding:14px 4px;cursor:pointer;border-top:1px solid var(--brd)">'
+    +'<div onclick="openCatList(\'hormiga\')" style="display:flex;align-items:center;justify-content:space-between;padding:8px 4px;cursor:pointer;border-top:1px solid var(--brd)">'
     +'<span style="font-size:14px;color:var(--txt)">Categorías hormiga</span>'
     +'<span style="font-size:11px;color:var(--mut);display:inline-flex;align-items:center;gap:4px">'+catHormiga.length+' ítem(s)'+icon('chevronRight',12)+'</span></div>'
     +'</div>'
@@ -22,7 +22,7 @@ function catEjemplo(tipo){ return tipo==='hormiga'?'Ej: Café, Mascotas, Parquea
 function openCatList(tipo){
   const arr=getCat(tipo);
   const rowsHtml=arr.length?arr.map(function(item){
-    return '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--brd)">'
+    return '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-bottom:1px solid var(--brd)">'
       +'<span style="font-size:13px;color:var(--txt)">'+esc(item.nombre)+'</span>'
       +'<div style="display:flex;gap:8px">'
       +'<button onclick="editCatItem(\''+tipo+'\',\''+item.id+'\')" style="background:none;border:none;color:var(--mut);cursor:pointer;display:flex;align-items:center">'+icon('edit',13)+'</button>'
@@ -30,7 +30,7 @@ function openCatList(tipo){
       +'</div></div>';
   }).join(''):'<div style="padding:20px;text-align:center;color:var(--mut);font-size:12px">Sin elementos. Agrega el primero.</div>';
 
-  openModal('<div class="mtitle">'+catTitulo(tipo)+'</div>'
+  openModalCmp('<div class="mtitle">'+catTitulo(tipo)+'</div>'
     +'<div style="max-height:320px;overflow-y:auto;border:1px solid var(--brd);border-radius:var(--r2);margin-bottom:14px">'+rowsHtml+'</div>'
     +'<div class="macts">'
     +'<button class="bcnl" onclick="openCatalogosMenu()">Volver</button>'
@@ -39,7 +39,7 @@ function openCatList(tipo){
 }
 
 function openNewCatItem(tipo){
-  openModal('<div class="mtitle">Nueva: '+catLabel(tipo)+'</div>'
+  openModalCmp('<div class="mtitle">Nueva: '+catLabel(tipo)+'</div>'
     +'<div class="field"><label>Nombre</label><input id="cat-nombre" placeholder="'+catEjemplo(tipo)+'"></div>'
     +'<div class="macts">'
     +'<button class="bcnl" onclick="openCatList(\''+tipo+'\')">Cancelar</button>'
@@ -63,7 +63,7 @@ function editCatItem(tipo,id){
   const arr=getCat(tipo);
   const item=arr.find(function(i){return i.id===id;});
   if(!item) return;
-  openModal('<div class="mtitle">Editar: '+catLabel(tipo)+'</div>'
+  openModalCmp('<div class="mtitle">Editar: '+catLabel(tipo)+'</div>'
     +'<div class="field"><label>Nombre</label><input id="cat-edit-nombre" value="'+esc(item.nombre)+'"></div>'
     +'<div class="macts">'
     +'<button class="bcnl" onclick="openCatList(\''+tipo+'\')">Cancelar</button>'
@@ -110,15 +110,14 @@ function deleteCatItem(tipo,id){
 // creados, cae al año del mes activo — mismo comportamiento de siempre. Se pasa explícito al
 // reabrir este modal desde el propio selector de año o desde setQ2DiasFijos, para no perder de
 // vista el año que se estaba revisando.
-// ── Información general — paleta propia de este panel (más compacta y oscura que el resto de
-// la app), usada solo dentro de openInfoGeneral/sus helpers. No toca las variables CSS globales
-// (--surf, --acc, etc.) para no afectar ningún otro modal.
+// ── Información general — mismos colores que el resto de la app (variables CSS de style.css),
+// con nombres cortos para los helpers de este panel. Antes tenía una paleta oscura propia.
 var IG={
-  bg1:'#0F1A2E',bg2:'#0D1729',bg3:'#0B1526',bg4:'#101A2E',bg5:'#111C2E',bg6:'#131E33',bg7:'#132038',
-  accBg:'#142036',accBg2:'#1A2A47',accBg3:'#26385C',
-  bd1:'#22304F',bd2:'#26344F',bd3:'#1E2B45',bd4:'#2E3E5C',
-  cian:'#528BCE',cian2:'#9DBBF0',amber:'#C08F45',red:'#E07B7B',green:'#5DBB8A',
-  txt1:'#F8FAFC',txt2:'#E5E9F0',txt3:'#E2E8F0',txt4:'#CBD5E1',txt5:'#8B97A8',txt6:'#64748B',txt7:'#475569'
+  bg1:'var(--surf)',bg2:'var(--bg)',bg3:'var(--bg)',bg4:'var(--bg)',bg5:'var(--bg)',bg6:'var(--bg)',bg7:'var(--surf2)',
+  accBg:'var(--acc-d)',accBg2:'var(--acc-d)',accBg3:'var(--brd2)',
+  bd1:'var(--brd2)',bd2:'var(--brd2)',bd3:'var(--brd)',bd4:'var(--brd2)',
+  cian:'var(--acc)',cian2:'var(--acc)',amber:'var(--amb)',red:'var(--red)',green:'var(--grn)',
+  txt1:'var(--txt)',txt2:'var(--txt)',txt3:'var(--txt)',txt4:'var(--txt)',txt5:'var(--mut)',txt6:'var(--mut)',txt7:'#4B5668'
 };
 function igCapFirst(s){return s.charAt(0).toUpperCase()+s.slice(1);}
 // Cierra cualquier editor de mes abierto en Información general (uno solo a la vez) y le quita
@@ -263,24 +262,24 @@ function openInfoGeneral(añoSel,mesAbrirIdx){
   // (3+1) en pantallas angostas, se van achicando juntas (flex:1 1 0, min-width:0) y el valor
   // puede partirse en dos líneas si no cabe, en vez de saltar de fila o truncarse.
   function stripCard(fxId,bg,bd,label,valorActual,valorEstimado){
-    return '<div onclick="toggleFormula(\''+fxId+'\')" style="flex:1 1 0;min-width:0;padding:8px 7px;border-radius:11px;display:flex;flex-direction:column;gap:2px;cursor:pointer;background:'+bg+';border:1px solid '+bd+'">'
-      +'<span style="font-size:8.5px;font-weight:700;color:'+IG.txt6+';letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+label+'</span>'
-      +'<span style="font-size:13px;font-weight:800;color:'+IG.txt1+';font-variant-numeric:tabular-nums;line-height:1.2;word-break:break-word">'+cop(valorActual)+'</span>'
-      +'<span style="font-size:9px;color:'+IG.txt6+';line-height:1.2;word-break:break-word">est. '+cop(valorEstimado)+'</span>'
+    return '<div class="stat" onclick="toggleFormula(\''+fxId+'\')" style="min-width:0;cursor:pointer">'
+      +'<div class="slbl">'+label+'</div>'
+      +'<div class="sval" style="white-space:normal;word-break:break-word">'+cop(valorActual)+'</div>'
+      +'<div style="font-size:9px;color:var(--mut);line-height:1.2;word-break:break-word;margin-top:1px">est. '+cop(valorEstimado)+'</div>'
       +'</div>';
   }
   // Prima y cesantías solo aplican a un empleado (ver tienePrestaciones) — un pensionado no las
   // recibe, así que la tira completa (y sus fórmulas) se omite.
-  var resumenStripHtml=!tienePrestaciones()?'':'<div style="padding:12px 14px 10px;display:flex;gap:6px">'
+  var resumenStripHtml=!tienePrestaciones()?'':'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px">'
     +stripCard('fx-primaj',IG.accBg,IG.accBg3,'PRIMA JUN',primaS1Actual,primaS1)
     +stripCard('fx-primad',IG.accBg,IG.accBg3,'PRIMA DIC',primaS2Actual,primaS2)
     +stripCard('fx-cesantias',IG.bg5,IG.bd1,'CESANTÍAS',cesantiasActual,cesantias)
     +stripCard('fx-intereses',IG.bg5,IG.bd1,'INT. CES.',interesesCesantiasActual,interesesCesantias)
     +'</div>'
-    +'<div id="fx-primaj" style="display:none;padding:0 14px 10px;font-size:11px;color:'+IG.cian+'">Actual: solo meses ya creados, con lo realmente recibido por quincena.<br>Estimado: Enero a Junio, Σ (básico × 30 ÷ 360)'+(s1TieneSugeridos?', incluye meses sugeridos':'')+'.</div>'
-    +'<div id="fx-primad" style="display:none;padding:0 14px 10px;font-size:11px;color:'+IG.cian+'">Actual: solo meses ya creados, con lo realmente recibido por quincena.<br>Estimado: Julio a Diciembre, Σ (básico × 30 ÷ 360)'+(s2TieneSugeridos?', incluye meses sugeridos':'')+'.</div>'
-    +'<div id="fx-cesantias" style="display:none;padding:0 14px 10px;font-size:11px;color:'+IG.cian+'">Actual: solo meses ya creados, con lo realmente recibido por quincena.<br>Estimado: Enero a Diciembre, Σ (básico × 30 ÷ 360)'+(añoTieneSugeridos?', incluye meses sugeridos':'')+'.</div>'
-    +'<div id="fx-intereses" style="display:none;padding:0 14px 10px;font-size:11px;color:'+IG.cian+'">Cesantías × 0.12 — Actual: '+cop(cesantiasActual)+' × 0.12. Estimado: '+cop(cesantias)+' × 0.12.</div>';
+    +'<div id="fx-primaj" style="display:none;padding:0 2px 8px;font-size:11px;color:var(--mut);line-height:1.4">Actual: solo meses ya creados, con lo realmente recibido por quincena.<br>Estimado: Enero a Junio, Σ (básico × 30 ÷ 360)'+(s1TieneSugeridos?', incluye meses sugeridos':'')+'.</div>'
+    +'<div id="fx-primad" style="display:none;padding:0 2px 8px;font-size:11px;color:var(--mut);line-height:1.4">Actual: solo meses ya creados, con lo realmente recibido por quincena.<br>Estimado: Julio a Diciembre, Σ (básico × 30 ÷ 360)'+(s2TieneSugeridos?', incluye meses sugeridos':'')+'.</div>'
+    +'<div id="fx-cesantias" style="display:none;padding:0 2px 8px;font-size:11px;color:var(--mut);line-height:1.4">Actual: solo meses ya creados, con lo realmente recibido por quincena.<br>Estimado: Enero a Diciembre, Σ (básico × 30 ÷ 360)'+(añoTieneSugeridos?', incluye meses sugeridos':'')+'.</div>'
+    +'<div id="fx-intereses" style="display:none;padding:0 2px 8px;font-size:11px;color:var(--mut);line-height:1.4">Cesantías × 0.12 — Actual: '+cop(cesantiasActual)+' × 0.12. Estimado: '+cop(cesantias)+' × 0.12.</div>';
 
   // ── Filas "Básico por mes": rachas consecutivas de meses sin registrar se agrupan en una sola
   // fila plegable (por rachas reales, no "los primeros N" — un hueco en medio corta la racha).
@@ -315,7 +314,7 @@ function openInfoGeneral(añoSel,mesAbrirIdx){
     function deltaDe(actual,anterior){
       if(!hayAnterior || !(anterior>0) || actual===anterior) return '';
       var pct=((actual-anterior)/anterior)*100, subio=pct>0;
-      return '<span style="font-size:11px;font-weight:700;color:'+(subio?IG.green:IG.red)+';display:inline-flex;align-items:center;gap:2px">'
+      return '<span style="font-size:10.5px;font-weight:700;color:'+(subio?IG.green:IG.red)+';display:inline-flex;align-items:center;gap:2px">'
         +icon(subio?'arrowUp':'arrowDown',10)+Math.abs(pct).toFixed(1)+'%</span>';
     }
     var deltaBasicoHtml=deltaDe(basico,basicoAnterior);
@@ -326,7 +325,7 @@ function openInfoGeneral(añoSel,mesAbrirIdx){
     var verFaltaHtml='', detalleHtml='';
     if(r.pendientes.length>0){
       verFaltaHtml='<div onclick="event.stopPropagation();toggleMesDetalle('+kMes+')" style="font-size:10.5px;color:'+IG.cian+';cursor:pointer;margin-top:2px">Ver qué falta ('+r.pendientes.length+')</div>';
-      detalleHtml='<div id="ig-detalle-'+kMes+'" style="display:none;padding:2px 4px 8px 26px">'
+      detalleHtml='<div id="ig-detalle-'+kMes+'" style="display:none;padding:2px 14px 6px 30px;border-bottom:1px solid var(--brd)">'
         +r.pendientes.map(function(p){
           return '<div onclick="event.stopPropagation();irAPendienteHistorico('+kMes+',\''+p.id+'\',\''+p.which.toLowerCase()+'\')" style="display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:5px 4px;cursor:pointer;border-radius:6px">'
             +'<span style="color:'+IG.cian+';display:flex;align-items:center;gap:3px">'+esc(p.which)+' · '+esc(p.nombre||'(sin nombre)')+icon('chevronRight',11)+'</span><span style="color:'+IG.txt3+'">'+cop(p.presupuesto)+'</span></div>';
@@ -336,45 +335,45 @@ function openInfoGeneral(añoSel,mesAbrirIdx){
     var nom=getNom(db[kMes]);
     var diasQ2Mes=diasQ2(año,i);
     var abierto=mesAbrirIdx===i;
-    return '<div id="ig-row-'+i+'" onclick="toggleIgEditor('+i+')" style="padding:7px 12px;border-radius:11px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;transition:background 130ms ease;background:'+(abierto?IG.bg7:'transparent')+'">'
+    return '<div id="ig-row-'+i+'" onclick="toggleIgEditor('+i+')" style="padding:5px 14px;border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;transition:background 130ms ease;background:'+(abierto?IG.bg7:'transparent')+'">'
         +'<div style="display:flex;flex-direction:column;gap:2px;min-width:0">'
-          +'<div style="display:flex;align-items:center;gap:8px">'+dotHtml+'<span id="ig-name-'+i+'" style="font-size:14.5px;font-weight:'+(abierto?'800':'600')+';color:'+(abierto?IG.txt1:IG.txt3)+'">'+MESES[i]+'</span></div>'
+          +'<div style="display:flex;align-items:center;gap:8px">'+dotHtml+'<span id="ig-name-'+i+'" style="font-size:13px;font-weight:'+(abierto?'800':'600')+';color:'+(abierto?IG.txt1:IG.txt3)+'">'+MESES[i]+'</span></div>'
           +verFaltaHtml
         +'</div>'
-        +'<div style="display:grid;grid-template-columns:84px 84px;gap:10px;flex-shrink:0">'
+        +'<div style="display:grid;grid-template-columns:82px 76px;gap:8px;flex-shrink:0">'
           +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:1px">'
-            +'<span style="font-size:14.5px;font-weight:700;color:'+IG.txt2+';font-variant-numeric:tabular-nums">'+cop(basico)+'</span>'
+            +'<span style="font-size:13px;font-weight:600;color:'+IG.txt2+';font-variant-numeric:tabular-nums">'+cop(basico)+'</span>'
             +deltaBasicoHtml
           +'</div>'
           +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:1px">'
-            +'<span style="font-size:13px;font-weight:600;color:'+IG.cian+';font-variant-numeric:tabular-nums">'+cop(bono)+'</span>'
+            +'<span style="font-size:12px;font-weight:600;color:'+IG.cian+';font-variant-numeric:tabular-nums">'+cop(bono)+'</span>'
             +deltaBonoHtml
           +'</div>'
         +'</div>'
       +'</div>'
       +detalleHtml
       +'<div id="ig-editor-'+i+'" style="display:'+(abierto?'block':'none')+'">'
-        +'<div style="margin:2px 0 8px;padding:14px;background:'+IG.bg3+';border:1px solid '+IG.accBg3+';border-radius:13px;display:flex;flex-direction:column;gap:12px">'
+        +'<div style="padding:8px 14px 10px;background:var(--bg);border-bottom:1px solid var(--brd);display:flex;flex-direction:column;gap:8px">'
           +'<div class="ig-field-row">'
-            +'<div><label style="display:block;font-size:11px;font-weight:700;color:'+IG.txt6+';margin-bottom:5px">BÁSICO TOTAL MES</label>'
-            +'<input id="ig-bt-'+i+'" type="text" inputmode="numeric" value="'+moneyInputFmt(nom.basico_total)+'" oninput="maskMoneyInput(this)" style="width:100%;padding:11px 12px;background:'+IG.bg4+';border:1.5px solid '+IG.cian+';border-radius:11px;font-size:16px;font-weight:800;color:'+IG.txt1+';font-variant-numeric:tabular-nums;outline:none"></div>'
-            +'<div><label style="display:block;font-size:11px;font-weight:700;color:'+IG.txt6+';margin-bottom:5px">BONOS · INFORMATIVO</label>'
-            +'<input id="ig-bon-'+i+'" type="text" inputmode="numeric" placeholder="0" value="'+moneyInputFmt(nom.bonos_total)+'" oninput="maskMoneyInput(this)" style="width:100%;padding:11px 12px;background:'+IG.bg4+';border:1px solid '+IG.bd1+';border-radius:11px;font-size:16px;font-weight:700;color:'+IG.txt3+';outline:none"></div>'
+            +'<div><label style="display:block;font-size:11px;font-weight:600;color:var(--mut);margin-bottom:3px">BÁSICO TOTAL MES</label>'
+            +'<input id="ig-bt-'+i+'" type="text" inputmode="numeric" value="'+moneyInputFmt(nom.basico_total)+'" oninput="maskMoneyInput(this)" style="width:100%;padding:7px 10px;background:var(--surf);border:1px solid var(--acc);border-radius:var(--r2);font-size:14px;font-weight:700;color:var(--txt);font-variant-numeric:tabular-nums;outline:none"></div>'
+            +'<div><label style="display:block;font-size:11px;font-weight:600;color:var(--mut);margin-bottom:3px">BONOS · INFORMATIVO</label>'
+            +'<input id="ig-bon-'+i+'" type="text" inputmode="numeric" placeholder="0" value="'+moneyInputFmt(nom.bonos_total)+'" oninput="maskMoneyInput(this)" style="width:100%;padding:7px 10px;background:var(--surf);border:1px solid var(--brd2);border-radius:var(--r2);font-size:14px;font-weight:600;color:var(--txt);outline:none"></div>'
           +'</div>'
-          +'<div><label style="display:block;font-size:11px;font-weight:700;color:'+IG.txt6+';margin-bottom:5px">AUXILIO DE TRANSPORTE</label>'
-          +'<input id="ig-aux-'+i+'" type="text" inputmode="numeric" placeholder="0" value="'+moneyInputFmt(nom.aux_transporte_total)+'" oninput="maskMoneyInput(this)" style="width:100%;padding:11px 12px;background:'+IG.bg4+';border:1px solid '+IG.bd1+';border-radius:11px;font-size:16px;font-weight:700;color:'+IG.txt3+';outline:none">'
-          +'<p style="font-size:10.5px;color:'+IG.txt6+';margin-top:5px;line-height:1.4">Cuenta para el neto y para la base de prima/cesantías, pero NO para las deducciones de salud/pensión.</p></div>'
+          +'<div><label style="display:block;font-size:11px;font-weight:600;color:var(--mut);margin-bottom:3px">AUXILIO DE TRANSPORTE</label>'
+          +'<input id="ig-aux-'+i+'" type="text" inputmode="numeric" placeholder="0" value="'+moneyInputFmt(nom.aux_transporte_total)+'" oninput="maskMoneyInput(this)" style="width:100%;padding:7px 10px;background:var(--surf);border:1px solid var(--brd2);border-radius:var(--r2);font-size:14px;font-weight:600;color:var(--txt);outline:none">'
+          +'<p style="font-size:10.5px;color:var(--mut);margin-top:3px;line-height:1.4">Cuenta para el neto y para la base de prima/cesantías, pero NO para las deducciones de salud/pensión.</p></div>'
           +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">'
             +'<span style="font-size:11.5px;color:'+IG.txt6+'">Quincena 2</span>'
-            +'<div style="display:flex;background:'+IG.bg4+';border-radius:10px;padding:3px;gap:2px">'
-              +'<button onclick="setQ2DiasFijos(false,'+año+','+i+')" style="padding:7px 12px;border:none;border-radius:8px;font-size:12px;cursor:pointer;min-height:38px;'+(!perfilQ2DiasFijos?('background:'+IG.accBg2+';color:'+IG.cian2+';font-weight:800'):('background:transparent;color:'+IG.txt5+';font-weight:600'))+'">Automático</button>'
-              +'<button onclick="setQ2DiasFijos(true,'+año+','+i+')" style="padding:7px 12px;border:none;border-radius:8px;font-size:12px;cursor:pointer;min-height:38px;'+(perfilQ2DiasFijos?('background:'+IG.accBg2+';color:'+IG.cian2+';font-weight:800'):('background:transparent;color:'+IG.txt5+';font-weight:600'))+'">15 días fijos</button>'
+            +'<div style="display:flex;background:var(--surf);border:1px solid var(--brd2);border-radius:var(--r2);padding:2px;gap:2px">'
+              +'<button onclick="setQ2DiasFijos(false,'+año+','+i+')" style="padding:5px 10px;border:none;border-radius:6px;font-size:12px;cursor:pointer;'+(!perfilQ2DiasFijos?('background:'+IG.accBg2+';color:'+IG.cian2+';font-weight:800'):('background:transparent;color:'+IG.txt5+';font-weight:600'))+'">Automático</button>'
+              +'<button onclick="setQ2DiasFijos(true,'+año+','+i+')" style="padding:5px 10px;border:none;border-radius:6px;font-size:12px;cursor:pointer;'+(perfilQ2DiasFijos?('background:'+IG.accBg2+';color:'+IG.cian2+';font-weight:800'):('background:transparent;color:'+IG.txt5+';font-weight:600'))+'">15 días fijos</button>'
             +'</div>'
           +'</div>'
           +'<div style="font-size:11.5px;color:'+IG.txt6+'">'+(perfilQ2DiasFijos?'Q1 = básico ÷ 2 · Q2 = 15 días fijos, sin importar el mes.':'Q1 = básico ÷ 2 · Q2 = básico ÷ 30 × días reales del mes ('+diasQ2Mes+' en '+MESES[i]+').')+'</div>'
-          +'<div style="display:flex;align-items:center;gap:14px">'
-            +'<button onclick="cerrarIgEditores()" style="background:none;border:none;color:'+IG.txt5+';font-size:13.5px;font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px">Cancelar</button>'
-            +'<button onclick="guardarBasicoBonoDesdeInfoGeneral('+kMes+','+año+','+i+')" style="flex:1;padding:12px;background:'+IG.cian+';color:#052B33;border:none;border-radius:11px;font-size:14.5px;font-weight:800;cursor:pointer;min-height:44px">Guardar '+MESES[i]+'</button>'
+          +'<div class="macts" style="margin-top:0">'
+            +'<button class="bcnl" onclick="cerrarIgEditores()">Cancelar</button>'
+            +'<button class="bpri" onclick="guardarBasicoBonoDesdeInfoGeneral('+kMes+','+año+','+i+')">Guardar '+MESES[i]+'</button>'
           +'</div>'
         +'</div>'
       +'</div>';
@@ -383,12 +382,12 @@ function openInfoGeneral(añoSel,mesAbrirIdx){
   // muestra como fila normal en el valor sugerido, sin ser tocable (no existe como mes real,
   // así que no hay nada que editar todavía — para eso está "+ Nuevo mes").
   function filaVacia(i){
-    return '<div style="padding:7px 12px;border-radius:11px;display:flex;align-items:center;justify-content:space-between;gap:12px">'
+    return '<div style="padding:5px 14px;border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;gap:10px">'
       +'<div style="display:flex;align-items:center;gap:8px">'
         +'<span style="width:8px;height:8px;border-radius:50%;background:'+IG.txt7+';display:inline-block;flex-shrink:0"></span>'
-        +'<span style="font-size:14.5px;font-weight:600;color:'+IG.txt6+'">'+MESES[i]+' <span style="font-size:9px;color:'+IG.amber+'">(sug.)</span></span>'
+        +'<span style="font-size:13px;font-weight:600;color:'+IG.txt6+'">'+MESES[i]+' <span style="font-size:9px;color:'+IG.amber+'">(sug.)</span></span>'
       +'</div>'
-      +'<span style="font-size:14.5px;font-weight:700;color:'+IG.txt6+';font-variant-numeric:tabular-nums">'+cop(basicoConSugerido[i])+'</span>'
+      +'<span style="font-size:13px;font-weight:600;color:'+IG.txt6+';font-variant-numeric:tabular-nums">'+cop(basicoConSugerido[i])+'</span>'
     +'</div>';
   }
   // Racha de 2+ meses consecutivos sin registrar: chip plegable con el rango, el conteo y la
@@ -398,14 +397,14 @@ function openInfoGeneral(añoSel,mesAbrirIdx){
     var rango=igCapFirst(MESES_ABBR_MIN[start])+' – '+igCapFirst(MESES_ABBR_MIN[end]);
     var sub=[];
     for(var j=start;j<=end;j++){
-      sub.push('<div style="border-left:2px solid '+IG.bd3+';margin-left:10px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between">'
-        +'<span style="font-size:13.5px;font-weight:600;color:'+IG.txt5+'">'+MESES[j]+'</span>'
+      sub.push('<div style="padding:4px 14px 4px 30px;border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between">'
+        +'<span style="font-size:12.5px;font-weight:600;color:'+IG.txt5+'">'+MESES[j]+'</span>'
         +'<span style="font-size:12.5px;color:'+IG.txt7+'">$0</span></div>');
     }
-    return '<div id="ig-grupo-'+start+'" onclick="toggleIgGrupo('+start+')" style="padding:11px 12px;background:'+IG.bg2+';border:1px dashed '+IG.bd2+';border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px">'
+    return '<div id="ig-grupo-'+start+'" onclick="toggleIgGrupo('+start+')" style="padding:5px 14px;border-bottom:1px solid var(--brd);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px">'
       +'<div style="display:flex;flex-direction:column;gap:2px;min-width:0">'
-        +'<span style="font-size:13.5px;font-weight:700;color:'+IG.txt5+'">'+rango+'</span>'
-        +'<span style="font-size:11.5px;color:'+IG.txt6+'">'+count+' meses sin registrar</span>'
+        +'<span style="font-size:13px;font-weight:600;color:'+IG.txt5+'">'+rango+'</span>'
+        +'<span style="font-size:10.5px;color:'+IG.txt6+'">'+count+' meses sin registrar</span>'
       +'</div>'
       +'<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">'
         +'<span style="font-size:11px;font-weight:700;color:'+IG.amber+'">sug. '+cop(basicoConSugerido[start])+'</span>'
@@ -424,52 +423,46 @@ function openInfoGeneral(añoSel,mesAbrirIdx){
   var añoOpts=añosDisponibles.map(function(a){return '<option value="'+a+'"'+(a===año?' selected':'')+'>'+a+'</option>';}).join('');
   var añoHtml=añosDisponibles.length>1
     ?'<div style="position:relative;display:flex;align-items:center">'
-      +'<select id="ig-anio" onchange="openInfoGeneral(parseInt(this.value))" style="appearance:none;-webkit-appearance:none;padding:6px 24px 6px 10px;background:'+IG.bg6+';border:1px solid '+IG.bd2+';border-radius:10px;font-size:13px;font-weight:800;color:'+IG.txt2+';outline:none">'+añoOpts+'</select>'
+      +'<select id="ig-anio" onchange="openInfoGeneral(parseInt(this.value))" style="appearance:none;-webkit-appearance:none;padding:4px 22px 4px 8px;background:var(--bg);border:1px solid var(--brd2);border-radius:var(--r2);font-size:12px;font-weight:700;color:'+IG.txt2+';outline:none">'+añoOpts+'</select>'
       +'<span style="position:absolute;right:8px;pointer-events:none;color:'+IG.txt6+';display:flex">'+icon('chevronDown',10)+'</span>'
     +'</div>'
-    :'<span style="padding:6px 10px;background:'+IG.bg6+';border:1px solid '+IG.bd2+';border-radius:10px;font-size:13px;font-weight:800;color:'+IG.txt2+'">'+año+'</span>';
-  var headerHtml='<div style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px 14px;border-bottom:1px solid '+IG.bd3+'">'
-    +'<div style="display:flex;align-items:center;gap:8px;min-width:0">'
-      +'<span style="font-size:17px;font-weight:800;color:'+IG.txt2+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Información general</span>'
-      +'<button onclick="toggleIgHelp()" style="width:20px;height:20px;border-radius:50%;border:1px solid '+IG.bd4+';background:transparent;color:'+IG.txt6+';font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;padding:0">?</button>'
+    :'<span style="padding:4px 8px;background:var(--bg);border:1px solid var(--brd2);border-radius:var(--r2);font-size:12px;font-weight:700;color:'+IG.txt2+'">'+año+'</span>';
+  var headerHtml='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">'
+    +'<button type="button" onclick="closeModal()" style="width:34px;height:34px;border-radius:10px;background:none;border:none;color:var(--mut);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">'+icon('x',18)+'</button>'
+    +'<div style="display:flex;align-items:center;gap:6px;min-width:0">'
+      +'<span style="font-size:15px;font-weight:800;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Información general</span>'
+      +'<button onclick="toggleIgHelp()" style="width:18px;height:18px;border-radius:50%;border:1px solid var(--brd2);background:transparent;color:var(--mut);font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;padding:0">?</button>'
     +'</div>'
-    +'<div style="display:flex;align-items:center;gap:10px;flex-shrink:0">'
-      +añoHtml
-      +'<button onclick="closeModal()" style="width:28px;height:28px;border-radius:50%;border:none;background:transparent;color:'+IG.txt6+';font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0">✕</button>'
-    +'</div>'
+    +'<div style="display:flex;align-items:center;flex-shrink:0">'+añoHtml+'</div>'
   +'</div>';
   // Párrafo explicativo: ya no ocupa espacio por defecto, solo al tocar el "?" (toggleIgHelp).
-  var helpHtml='<div id="ig-help-panel" style="display:'+(igHelpOpen?'block':'none')+';padding:12px 18px;background:'+IG.accBg+';border-bottom:1px solid '+IG.bd3+';font-size:12.5px;color:#A5F3FC;line-height:1.55">'
+  var helpHtml='<div id="ig-help-panel" style="display:'+(igHelpOpen?'block':'none')+';padding:8px 10px;margin-bottom:8px;background:var(--acc-d);border-radius:var(--r2);font-size:12px;color:var(--txt);line-height:1.45">'
     +'Básico mensual de cada mes del año y cálculo de prima de servicios (básico ÷ 30, sumado por semestre). Los meses sin crear toman el básico del último mes existente como sugerencia. Toca un mes ya creado (el punto de color indica qué tanto está pagado) para editar su básico y bonos.'
   +'</div>';
-  var mesesHeadHtml='<div style="padding:8px 18px 6px;display:flex;justify-content:space-between;align-items:center">'
-    +'<span style="font-size:10px;font-weight:700;color:'+IG.txt6+';letter-spacing:.1em;text-transform:uppercase">Mes</span>'
-    +'<div style="display:grid;grid-template-columns:84px 84px;gap:10px;text-align:right">'
-      +'<span style="font-size:10px;font-weight:700;color:'+IG.txt6+';letter-spacing:.1em;text-transform:uppercase">Básico</span>'
-      +'<span style="font-size:10px;font-weight:700;color:'+IG.txt6+';letter-spacing:.1em;text-transform:uppercase">Bonos</span>'
+  var mesesHeadHtml='<div class="sdiv" style="display:flex;justify-content:space-between;align-items:center">'
+    +'<span>Mes</span>'
+    +'<div style="display:grid;grid-template-columns:82px 76px;gap:8px;text-align:right">'
+      +'<span>Básico</span>'
+      +'<span>Bonos</span>'
     +'</div>'
   +'</div>';
   function legendItem(color,texto){
     return '<span style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:'+IG.txt6+'"><span style="width:7px;height:7px;border-radius:50%;background:'+color+';display:inline-block"></span>'+texto+'</span>';
   }
-  var footerHtml='<div style="padding:9px 18px 14px;border-top:1px solid '+IG.bd3+';display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">'
+  var footerHtml='<div style="padding:2px 2px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">'
     +'<div style="display:flex;align-items:center;gap:13px;flex-wrap:wrap">'
       +legendItem(IG.red,'0–25%')+legendItem(IG.amber,'25–75%')+legendItem(IG.green,'75–100% pagado')
     +'</div>'
-    +'<button onclick="closeModal()" style="background:none;border:none;color:'+IG.txt5+';font-size:12.5px;font-weight:700;cursor:pointer;padding:8px 4px">Cerrar</button>'
+    +'<button onclick="closeModal()" style="background:none;border:none;color:var(--mut);font-size:13px;font-weight:700;cursor:pointer;padding:6px 4px">Cerrar</button>'
   +'</div>';
 
-  // El wrapper con margin negativo cancela el padding:18px de .modal (compartido por TODOS los
-  // modales de la app) solo para esta ventana, así el header/tira/filas/pie quedan a ras del
-  // borde como pide el diseño, sin tocar la clase .modal global (evitaría romper el resto).
-  openModal('<div style="margin:-18px -18px 0;background:'+IG.bg1+';border-radius:20px 20px 0 0;overflow:hidden">'
-    +headerHtml
+  // Mismo estándar que el resto de la app: modal normal, resumen en tarjetas .stat y los meses
+  // en una tarjeta con filas como las de Gastos.
+  openModal(headerHtml
     +helpHtml
     +resumenStripHtml
-    +mesesHeadHtml
-    +'<div style="padding:0 12px 4px;display:flex;flex-direction:column;gap:1px">'+filasHtml+'</div>'
-    +footerHtml
-  +'</div>');
+    +'<div class="card" style="margin-bottom:8px">'+mesesHeadHtml+'<div class="ig-meses">'+filasHtml+'</div></div>'
+    +footerHtml);
 
   if(mesAbrirIdx!=null){
     setTimeout(function(){

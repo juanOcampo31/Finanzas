@@ -207,13 +207,13 @@ function renderHeaderUserMenu(){
   if(!headerUserMenuOpen) return '';
   const user=(typeof syncUsuarioActual==='function')?syncUsuarioActual():null;
   const sesionHtml=user
-    ?('<div style="padding:13px 16px;border-bottom:1px solid var(--brd)">'
+    ?('<div style="padding:7px 14px;border-bottom:1px solid var(--brd)">'
       +'<div style="font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.08em">SESIÓN ACTIVA</div>'
       +'<div style="font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px">'+esc(user.email||user.displayName||'')+'</div>'
       +'</div>')
     :'';
   function fila(label,accion,color){
-    return '<div onclick="headerUserMenuOpen=false;'+accion+'" style="padding:13px 16px;font-size:14px;font-weight:600;color:'+(color||'var(--txt)')+';border-top:1px solid var(--brd);cursor:pointer">'+esc(label)+'</div>';
+    return '<div onclick="headerUserMenuOpen=false;'+accion+'" style="padding:5px 14px;min-height:32px;box-sizing:border-box;display:flex;align-items:center;font-size:13px;font-weight:600;color:'+(color||'var(--txt)')+';border-top:1px solid var(--brd);cursor:pointer">'+esc(label)+'</div>';
   }
   const filas=fila('Mi perfil','openSecurityMenu()')
     +fila('Catálogos','openCatalogosMenu()')
@@ -250,7 +250,7 @@ function renderHeaderMonthPanel(){
     const trashBtn=puedeBorrar
       ?'<button onclick="event.stopPropagation();headerMonthPanelOpen=false;confirmDeleteMonth('+k+')" style="background:none;border:none;color:var(--red);padding:2px;cursor:pointer;display:flex;align-items:center;flex-shrink:0">'+icon('trash',14)+'</button>'
       :'';
-    return '<div onclick="headerMonthPanelOpen=false;goToMonth('+k+')" style="padding:4px 14px;min-height:30px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--brd);cursor:pointer;background:'+(activo?'var(--acc-d)':'transparent')+'">'
+    return '<div onclick="headerMonthPanelOpen=false;goToMonth('+k+')" style="padding:5px 14px;min-height:32px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--brd);cursor:pointer;background:'+(activo?'var(--acc-d)':'transparent')+'">'
       +'<span style="font-size:13px;font-weight:'+(activo?'700':'600')+';color:'+(activo?'var(--txt)':'var(--mut)')+';flex:1;min-width:0">'+esc(mes.nombre)+' '+mes.año+'</span>'
       +(pend?'<span style="width:6px;height:6px;border-radius:50%;background:var(--amb);flex-shrink:0"></span>':'')
       +trashBtn

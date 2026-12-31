@@ -17,7 +17,7 @@ function iniciarPickerPending(eid,wh,pid){
   return _gastoFormPending.data;
 }
 function pickerItemRow(onclickAttr,label,selected){
-  return '<div onclick="'+onclickAttr+'" style="padding:13px 4px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--brd);cursor:pointer">'
+  return '<div onclick="'+onclickAttr+'" style="padding:8px 4px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--brd);cursor:pointer">'
     +'<span style="font-size:15px;font-weight:'+(selected?'700':'500')+';color:'+(selected?'var(--acc)':'var(--txt)')+'">'+esc(label)+'</span>'
     +(selected?('<span style="color:var(--acc);display:flex">'+icon('check',16)+'</span>'):'')
     +'</div>';

@@ -571,7 +571,7 @@ function initApp(){
 // las credenciales del mismo perfil. Se mantiene el nombre de función por compatibilidad con
 // quien ya la llamaba (renderHeaderUserMenu, ver js/render.js), solo cambió el título/contenido del modal.
 function openSecurityMenu(){
-  openModal('<div class="mtitle">Perfil</div>'
+  openModalCmp('<div class="mtitle">Perfil</div>'
     +'<div class="field"><label>Nombre</label><input id="perfil-nombre" value="'+esc(perfilNombre||'')+'" placeholder="Tu nombre"></div>'
     +'<button class="bcnl" style="width:100%;margin:2px 0 8px;display:flex;align-items:center;gap:8px;text-align:left" onclick="openTipoIngreso()">'+icon('dollar',16)
     +'<span style="flex:1;min-width:0"><span style="display:block">Tipo de ingreso</span><span style="display:block;font-size:11.5px;color:var(--mut);font-weight:600">'+esc(TIPO_INGRESO_INFO[normalizarTipoIngreso(perfilTipoIngreso)].titulo)+'</span></span>'+icon('chevronRight',15)+'</button>'
@@ -591,14 +591,14 @@ const TIPO_INGRESO_INFO={
 function tipoIngresoOpcionesHtml(sel,onclickFn){
   return TIPOS_INGRESO.map(function(t){
     const on=t===sel, info=TIPO_INGRESO_INFO[t];
-    return '<button type="button" onclick="'+onclickFn+'(\''+t+'\')" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:11px 14px;border-radius:12px;cursor:pointer;font-family:inherit;margin-bottom:8px;'
+    return '<button type="button" onclick="'+onclickFn+'(\''+t+'\')" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:7px 12px;border-radius:12px;cursor:pointer;font-family:inherit;margin-bottom:6px;'
       +'background:'+(on?'var(--acc-d)':'var(--surf)')+';border:1.5px solid '+(on?'var(--acc)':'var(--brd2)')+'">'
       +'<span style="font-size:14px;font-weight:800;color:'+(on?'var(--acc)':'var(--txt)')+'">'+info.titulo+'</span>'
       +'<span style="font-size:12px;color:var(--mut)">'+info.desc+'</span></button>';
   }).join('');
 }
 function openTipoIngreso(){
-  openModal('<div class="mtitle">Tipo de ingreso</div>'
+  openModalCmp('<div class="mtitle">Tipo de ingreso</div>'
     +'<p style="font-size:13px;color:var(--mut);line-height:1.5;margin-bottom:12px">Define cómo calcula la app tu plata disponible. Tus datos no se borran al cambiarlo.</p>'
     +tipoIngresoOpcionesHtml(normalizarTipoIngreso(perfilTipoIngreso),'guardarTipoIngreso')
     +'<div class="macts" style="margin-top:6px"><button class="bcnl" style="grid-column:1/-1" onclick="openSecurityMenu()">Volver</button></div>');
@@ -624,7 +624,7 @@ function openDiasPago(){
     return h;
   };
   window._diasPagoAjuste=p.ajuste;
-  openModal('<div class="mtitle">Días de pago</div>'
+  openModalCmp('<div class="mtitle">Días de pago</div>'
     +'<p style="font-size:13px;color:var(--mut);line-height:1.5;margin-bottom:14px">Qué día te pagan cada quincena. Se usa para las fechas de pago de Inicio, Nómina y la Agenda, en todos los meses.</p>'
     +'<div class="field"><label>Pago de la Q1</label><select id="dp-q1">'+opts(1,15,p.diaQ1)+'</select></div>'
     +'<div class="field"><label>Pago de la Q2</label><select id="dp-q2"><option value="0"'+(p.diaQ2?'':' selected')+'>Último día del mes</option>'+opts(16,31,p.diaQ2)+'</select></div>'
@@ -666,7 +666,7 @@ function guardarPerfilNombre(){
 // resguardar los datos, separado de "Mi perfil" (nombre, sincronización con Google y cerrar sesión).
 function openSeguridadMenu(){
   const hasRecoveryPhone = !!localStorage.getItem('fin26_recovery');
-  openModal('<div class="mtitle">Seguridad</div>'
+  openModalCmp('<div class="mtitle">Seguridad</div>'
     +'<p style="font-size:13px;color:var(--mut);line-height:1.5;margin-bottom:14px">Tu PIN protege el acceso a la app y cifra tus copias de seguridad.</p>'
     +'<div style="display:flex;flex-direction:column;gap:10px">'
     +'<button class="bcnl" onclick="closeModal();startChangePIN()">'+btnIcon('key')+'Cambiar contraseña (PIN)</button>'
@@ -686,7 +686,7 @@ function openSeguridadMenu(){
 // que conviene que quede claro en el toque mismo que ya se aplicó, reabriendo el modal con el
 // toggle correcto en vez de dejarlo pendiente de "Guardar".
 function startChangePIN(){
-  openModal('<div class="mtitle">Cambiar PIN</div>'
+  openModalCmp('<div class="mtitle">Cambiar PIN</div>'
     +'<div class="field"><label>PIN actual</label><input id="cp-old" type="password" inputmode="numeric" maxlength="6" placeholder="••••"></div>'
     +'<div class="field"><label>Nuevo PIN (6 dígitos)</label><input id="cp-new1" type="password" inputmode="numeric" maxlength="6" placeholder="••••••"></div>'
     +'<div class="field"><label>Confirma nuevo PIN</label><input id="cp-new2" type="password" inputmode="numeric" maxlength="6" placeholder="••••"></div>'

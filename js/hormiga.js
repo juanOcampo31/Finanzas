@@ -353,7 +353,7 @@ function openHormigaDetalle(which){
     ?('<div class="horm-sec">Por categoría</div><div class="horm-grps">'+gruposHtml+'</div>')
     :'<div class="horm-vacio">Toca <b>Agregar</b> para registrar tu primera compra de esta quincena.</div>';
 
-  const footer='<button class="bpri" style="width:100%;padding:13px 0;border-radius:14px;font-size:15px;margin-top:4px" onclick="openHormiga(null,\''+which+'\')">+ Agregar gasto hormiga</button>';
+  const footer='<button class="bpri" style="width:100%;padding:10px 0;border-radius:12px;font-size:14px;margin-top:4px" onclick="openHormiga(null,\''+which+'\')">+ Agregar gasto hormiga</button>';
 
   openModal(header+hero+statsHtml+catsHtml+footer);
 }

@@ -92,7 +92,7 @@ function stdPillPopupOptHtml(label,active,onclickAttr,checkbox){
   } else {
     mark=active?icon('check',12):'<span style="width:12px;display:inline-block;flex-shrink:0"></span>';
   }
-  return '<div onclick="'+onclickAttr+'" style="padding:10px 14px;font-size:12px;white-space:nowrap;cursor:pointer;color:'+color+';font-weight:'+(active?'700':'500')+';display:flex;align-items:center;gap:8px">'+mark+esc(label)+'</div>';
+  return '<div onclick="'+onclickAttr+'" style="padding:7px 12px;font-size:12px;white-space:nowrap;cursor:pointer;color:'+color+';font-weight:'+(active?'700':'500')+';display:flex;align-items:center;gap:8px">'+mark+esc(label)+'</div>';
 }
 // ── Estándar visual compartido de los formularios "de un solo ítem" (Gasto, Ingreso,
 // Recordatorio, Tarjeta, Crédito, Nómina): encabezado con cerrar (X) a la izquierda + título
@@ -114,34 +114,34 @@ function stdFormHeaderHtml(titulo,onCancel,delOnclick){
 // completa (ver pickerItemRow/renderPickerModal/pickerExtraBtn en gasto-pickers.js, ya
 // genéricos). `borderTop` es false solo para la primera fila de una tarjeta de detalles.
 function stdFormRowHtml(iconName,bgVar,fgVar,label,valor,onclickAttr,borderTop){
-  return '<div onclick="'+onclickAttr+'" style="padding:11px 14px;'+(borderTop===false?'':'border-top:1px solid var(--brd);')+'display:flex;align-items:center;gap:12px;cursor:pointer">'
-    +'<div style="width:32px;height:32px;border-radius:10px;background:'+bgVar+';color:'+fgVar+';display:flex;align-items:center;justify-content:center;flex-shrink:0">'+icon(iconName,15)+'</div>'
-    +'<div style="flex:1;min-width:0;font-size:14.5px;font-weight:700;color:var(--txt)">'+esc(label)+'</div>'
-    +'<div style="font-size:13.5px;font-weight:600;color:var(--mut);max-width:40%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(valor)+'</div>'
+  return '<div onclick="'+onclickAttr+'" style="padding:7px 12px;'+(borderTop===false?'':'border-top:1px solid var(--brd);')+'display:flex;align-items:center;gap:10px;cursor:pointer">'
+    +'<div style="width:28px;height:28px;border-radius:9px;background:'+bgVar+';color:'+fgVar+';display:flex;align-items:center;justify-content:center;flex-shrink:0">'+icon(iconName,15)+'</div>'
+    +'<div style="flex:1;min-width:0;font-size:13.5px;font-weight:700;color:var(--txt)">'+esc(label)+'</div>'
+    +'<div style="font-size:12.5px;font-weight:600;color:var(--mut);max-width:40%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(valor)+'</div>'
     +'<span style="color:var(--mut);flex-shrink:0;display:flex">'+icon('chevronRight',16)+'</span>'
     +'</div>';
 }
 // Fila de acción simple (sin valor a la derecha, ej. "Eliminar grupo") — mismo ícono+label,
 // sin flecha ni valor.
 function stdFormActionRowHtml(iconName,bgVar,fgVar,label,onclickAttr,labelColor){
-  return '<div onclick="'+onclickAttr+'" style="padding:11px 14px;border-top:1px solid var(--brd);display:flex;align-items:center;gap:12px;cursor:pointer">'
-    +'<div style="width:32px;height:32px;border-radius:10px;background:'+bgVar+';color:'+fgVar+';display:flex;align-items:center;justify-content:center;flex-shrink:0">'+icon(iconName,15)+'</div>'
-    +'<div style="flex:1;min-width:0;font-size:14.5px;font-weight:700;color:'+(labelColor||'var(--txt)')+'">'+esc(label)+'</div>'
+  return '<div onclick="'+onclickAttr+'" style="padding:7px 12px;border-top:1px solid var(--brd);display:flex;align-items:center;gap:10px;cursor:pointer">'
+    +'<div style="width:28px;height:28px;border-radius:9px;background:'+bgVar+';color:'+fgVar+';display:flex;align-items:center;justify-content:center;flex-shrink:0">'+icon(iconName,15)+'</div>'
+    +'<div style="flex:1;min-width:0;font-size:13.5px;font-weight:700;color:'+(labelColor||'var(--txt)')+'">'+esc(label)+'</div>'
     +'</div>';
 }
 function stdFormCardHtml(rowsHtml){
-  return rowsHtml?('<div style="margin:0 0 10px;background:var(--surf);border:1px solid var(--brd);border-radius:16px;overflow:hidden">'+rowsHtml+'</div>'):'';
+  return rowsHtml?('<div style="margin:0 0 8px;background:var(--surf);border:1px solid var(--brd);border-radius:16px;overflow:hidden">'+rowsHtml+'</div>'):'';
 }
 function stdFormFooterHtml(saveOnclick,saveLabel,cancelOnclick){
   return '<div style="display:flex;flex-direction:column;gap:8px;margin-top:2px">'
-    +'<button class="bpri" style="width:100%;padding:13px 0;border-radius:14px;font-size:15px" onclick="'+saveOnclick+'">'+esc(saveLabel||'Guardar')+'</button>'
+    +'<button class="bpri" style="width:100%;padding:10px 0;border-radius:12px;font-size:14px" onclick="'+saveOnclick+'">'+esc(saveLabel||'Guardar')+'</button>'
     +'<button type="button" onclick="'+(cancelOnclick||'closeModal()')+'" style="width:100%;text-align:center;background:none;border:none;color:var(--mut);font-size:13px;font-weight:700;cursor:pointer;padding:2px">Cancelar</button>'
     +'</div>';
 }
 // Tarjeta "hero" destacada (nombre + valor) para formularios de un solo ítem con esos dos
 // campos como protagonistas (Ingreso, Tarjeta) — mismo fondo degradado que la de Gasto.
 function stdFormHeroCardHtml(innerHtml){
-  return '<div style="margin:0 0 10px;padding:13px 14px 10px;background:linear-gradient(180deg,var(--surf) 0%,var(--surf2) 100%);border:1px solid var(--brd2);border-radius:16px;display:flex;flex-direction:column;gap:3px">'+innerHtml+'</div>';
+  return '<div style="margin:0 0 8px;padding:9px 12px 8px;background:linear-gradient(180deg,var(--surf) 0%,var(--surf2) 100%);border:1px solid var(--brd2);border-radius:16px;display:flex;flex-direction:column;gap:3px">'+innerHtml+'</div>';
 }
 // Campo Nombre + campo Valor (número grande centrado con línea de acento debajo) tal como en el
 // formulario de gasto (ver valorBlockHtml en openGasto, js/gasto-pickers.js) — para envolver en
